@@ -2,20 +2,27 @@ import type { ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Copy, GripVertical } from 'lucide-react';
 import {
   allSkillNames,
+  canonicalSpecialization,
   catalogArchetypes,
   equipmentGroups,
   findGear,
   findSkill,
+  findSpecialization,
   findType,
   fighterPatchForType,
   gearCost,
   gearPreviewText,
+  innateSkillsOf,
+  isSpecialist,
   isWeaponItem,
   orderedSkillSets,
   skillAccessFor,
   skillAccessLevel,
   skillOptionLabel,
   skillSetGroupLabel,
+  skillsWithSpecialization,
+  SPECIALIZATIONS,
+  specializationsFor,
   splitNamedRule,
   typeSpecialRules,
   visibleProfiles,
@@ -25,7 +32,7 @@ import {
 import { DescribedSelect } from '@/components/roster/DescribedSelect';
 import { FighterStatsTable } from '@/components/roster/FighterStatsTable';
 import { WeaponProfileTable } from '@/components/roster/WeaponProfileTable';
-import { fighterCost, weaponSlotMax, weaponSlotOverMessage, weaponSlotsUsed, type Equipment, type Fighter } from '@shared/roster';
+import { applyStatAdjustments, fighterCost, weaponSlotMax, weaponSlotOverMessage, weaponSlotsUsed, type Equipment, type Fighter } from '@shared/roster';
 import { useFactionCatalog } from '@/api/hooks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,6 +62,13 @@ function skillAccessClass(level: SkillAccessLevel | undefined) {
   if (level === 'primary') return 'skill-access-p';
   if (level === 'secondary') return 'skill-access-s';
   return undefined;
+}
+
+function availabilityLabel(value: string) {
+  if (value === 'recovery') return 'In Recovery';
+  if (value === 'critical') return 'Критическое ранение';
+  if (value === 'captured') return 'Захвачен';
+  return value;
 }
 
 export function FighterCard({
@@ -116,7 +130,25 @@ export function FighterCard({
     if (on && archetypeNames.includes(subtype)) {
       next = next.filter((item) => item === subtype || !archetypeNames.includes(item));
     }
+    if (subtype === 'Specialist' && !on) {
+      const innate = innateSkillsOf(findType(catalog, fighter.type));
+      updateFighter(fighter.id, {
+        subtypes: next,
+        specialization: '',
+        skills: skillsWithSpecialization(fighter.skills, fighter.specialization, '', innate),
+      });
+      return;
+    }
     updateFighter(fighter.id, { subtypes: next });
+  }
+
+  function setSpecialization(id: string) {
+    const innate = innateSkillsOf(findType(catalog, fighter.type));
+    const specialization = canonicalSpecialization(fighter.type, fighter.subtypes, id);
+    updateFighter(fighter.id, {
+      specialization,
+      skills: skillsWithSpecialization(fighter.skills, fighter.specialization, specialization, innate),
+    });
   }
 
   function setSkill(index: number, name: string) {
@@ -137,7 +169,10 @@ export function FighterCard({
 
   const catalogSkillNames = allSkillNames();
   const typeDef = findType(catalog, fighter.type);
-  const stats = typeDef?.stats;
+  const grantedSkill = findSpecialization(fighter.specialization)?.skill ?? '';
+  const stats = typeDef?.stats
+    ? applyStatAdjustments(typeDef.stats, fighter.adjustments)
+    : undefined;
   const innateWeapons = typeDef?.weapons ?? [];
   const innateRules = typeSpecialRules(typeDef);
   const skillAccess = skillAccessFor(typeDef, fighter.subtypes);
@@ -240,8 +275,9 @@ export function FighterCard({
             </h4>
             {!open ? (
               <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {[fighter.type, fighter.subtypes.join(', ')].filter(Boolean).join(' · ')
-                  || 'Тип не выбран'}
+                {[fighter.type, fighter.subtypes.join(', '), fighter.specialization]
+                  .filter(Boolean)
+                  .join(' · ') || 'Тип не выбран'}
               </p>
             ) : null}
           </span>
@@ -333,6 +369,28 @@ export function FighterCard({
           )}
         </div>
 
+        {isSpecialist(fighter.subtypes) ? (
+          <div className="flex flex-col gap-1.5">
+            <Label>Специализация</Label>
+            <NativeSelect
+              value={fighter.specialization}
+              onChange={(event) => setSpecialization(event.target.value)}
+            >
+              <option value="">— выберите специализацию —</option>
+              {specializationsFor(fighter.type).map((spec) => (
+                <option key={spec.id} value={spec.id}>
+                  {spec.label} ({spec.id}) — {spec.skill}
+                </option>
+              ))}
+            </NativeSelect>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {specializationsFor(fighter.type).length < SPECIALIZATIONS.length
+                ? 'Assault Specialist: только Gunner, Brawler или Medic.'
+                : 'При добавлении в ростер специалист выбирает одну специализацию. Она даёт бесплатный навык.'}
+            </p>
+          </div>
+        ) : null}
+
         {stats ? (
           <div>
             <h5 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -344,6 +402,18 @@ export function FighterCard({
           <p className="text-sm italic text-muted-foreground">
             Профиль характеристик для этого типа не найден в каталоге.
           </p>
+        ) : null}
+
+        {fighter.availability || (fighter.injuries && fighter.injuries.length > 0) ? (
+          <div className="text-sm text-muted-foreground">
+            {fighter.availability ? <p>Статус: {availabilityLabel(fighter.availability)}</p> : null}
+            {fighter.injuries?.map((injury) => (
+              <p key={injury.id}>
+                Ранение {injury.roll}: {injury.name}
+                {injury.note ? ` — ${injury.note}` : ''}
+              </p>
+            ))}
+          </div>
         ) : null}
 
         {innateWeapons.length > 0 ? (
@@ -387,6 +457,7 @@ export function FighterCard({
               );
               const extra = skill && !catalogSkillNames.includes(skill) ? skill : '';
               const def = findSkill(skill);
+              const granted = Boolean(grantedSkill) && skill === grantedSkill;
               return (
                 <div key={`${fighter.id}-skill-${index}`} className="space-y-1.5">
                   <div className="flex gap-2">
@@ -395,6 +466,7 @@ export function FighterCard({
                       className="skill-picker"
                       placeholder="— выберите навык —"
                       extra={extra ? { value: extra, label: extra } : null}
+                      disabled={granted}
                       onChange={(next) => setSkill(index, next)}
                       groups={skillGroups.map((group) => {
                         const level = skillAccessLevel(skillAccess, group.id);
@@ -412,15 +484,20 @@ export function FighterCard({
                         };
                       })}
                     />
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="icon"
-                      onClick={() => removeSkill(index)}
-                    >
-                      ×
-                    </Button>
+                    {granted ? null : (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => removeSkill(index)}
+                      >
+                        ×
+                      </Button>
+                    )}
                   </div>
+                  {granted ? (
+                    <p className="text-xs text-muted-foreground">Бесплатный навык специализации.</p>
+                  ) : null}
                   {def?.text ? (
                     <p className="text-xs leading-relaxed text-muted-foreground">{def.text}</p>
                   ) : null}

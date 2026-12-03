@@ -36,6 +36,9 @@ export function PrintSmallCardsPage() {
             <Button type="button" variant="outline" asChild>
               <Link to="/print">Большие карточки</Link>
             </Button>
+            <Button type="button" variant="outline" asChild>
+              <Link to="/print/blank">Пустые карточки</Link>
+            </Button>
             <Button type="button" onClick={() => window.print()} disabled={fighters.length === 0}>
               <Printer />
               Печать

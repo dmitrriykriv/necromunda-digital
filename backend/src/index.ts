@@ -34,9 +34,14 @@ app.use('/pages', express.static(join(ROOT, 'pages'), {
   },
 }));
 app.use('/data', express.static(join(ROOT, 'data')));
-app.use('/frontend/dist', express.static(FRONTEND_DIST));
+const frontendStatic = express.static(FRONTEND_DIST, {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+  },
+});
+app.use('/frontend/dist', frontendStatic);
 if (existsSync(join(FRONTEND_DIST, 'index.html'))) {
-  app.use('/roster', express.static(FRONTEND_DIST));
+  app.use('/roster', frontendStatic);
 }
 app.get('/favicon.svg', (_req, res) => {
   res.type('image/svg+xml');

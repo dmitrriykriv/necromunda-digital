@@ -235,6 +235,8 @@ export function RosterBuilderPage() {
                 />
               </label>
             </Button>
+          </div>
+          <div className="mb-4 flex flex-wrap gap-2">
             <Button type="button" variant="outline" asChild>
               <Link to="/print">
                 <Printer />
@@ -245,6 +247,12 @@ export function RosterBuilderPage() {
               <Link to="/print/small">
                 <Printer />
                 Маленькие карточки
+              </Link>
+            </Button>
+            <Button type="button" variant="outline" asChild>
+              <Link to="/print/blank">
+                <Printer />
+                Пустые карточки
               </Link>
             </Button>
           </div>

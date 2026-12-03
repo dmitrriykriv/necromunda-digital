@@ -388,6 +388,76 @@ export function typeSpecialRules(type: FighterTypeDef | undefined): string[] {
   return (type?.rules ?? []).filter((rule) => !isInnateSkillListRule(rule));
 }
 
+export type Specialization = {
+  id: string;
+  label: string;
+  skill: string;
+};
+
+/** Core rule: a Specialist picks one of these and gains its skill for free. */
+export const SPECIALIZATIONS: readonly Specialization[] = [
+  { id: 'Heavy', label: 'Тяжёлый', skill: 'Bulging Biceps' },
+  { id: 'Gunner', label: 'Стрелок', skill: 'Hip-shooting' },
+  { id: 'Gunslinger', label: 'Дуэлянт', skill: 'Gunfighter' },
+  { id: 'Scout', label: 'Разведчик', skill: 'Clamber' },
+  { id: 'Sniper', label: 'Снайпер', skill: 'Precision Shot' },
+  { id: 'Brawler', label: 'Драчун', skill: 'Berserker' },
+  { id: 'Medic', label: 'Медик', skill: 'Medicate' },
+  { id: 'Tech', label: 'Техник', skill: 'Munitioneer' },
+];
+
+/**
+ * Assault Specialist: an Enforcer Subjugator Patrol Officer may only select
+ * Gunner, Brawler or Medic.
+ */
+const SPECIALIZATION_LIMITS: Record<string, readonly string[]> = {
+  'Enforcer Subjugator Patrol Officer': ['Gunner', 'Brawler', 'Medic'],
+};
+
+export function isSpecialist(subtypes: string[] | undefined): boolean {
+  return (subtypes ?? []).includes('Specialist');
+}
+
+export function specializationsFor(typeName: string): Specialization[] {
+  const limit = SPECIALIZATION_LIMITS[typeName];
+  if (!limit) return [...SPECIALIZATIONS];
+  const allowed = new Set(limit);
+  return SPECIALIZATIONS.filter((item) => allowed.has(item.id));
+}
+
+export function findSpecialization(id: string): Specialization | undefined {
+  return SPECIALIZATIONS.find((item) => item.id === id);
+}
+
+export function canonicalSpecialization(
+  typeName: string,
+  subtypes: string[] | undefined,
+  specialization: string | undefined,
+): string {
+  if (!isSpecialist(subtypes)) return '';
+  const id = specialization ?? '';
+  return specializationsFor(typeName).some((item) => item.id === id) ? id : '';
+}
+
+/** Drop the previous specialization's skill and add the next one. Innate skills stay. */
+export function skillsWithSpecialization(
+  skills: string[],
+  previousId: string,
+  nextId: string,
+  innate: readonly string[] = [],
+): string[] {
+  const innateSet = new Set(innate);
+  const previousSkill = findSpecialization(previousId)?.skill;
+  const nextSkill = findSpecialization(nextId)?.skill;
+  const next = skills.filter((skill) => {
+    if (skill !== previousSkill || !previousSkill) return true;
+    if (innateSet.has(skill)) return true;
+    return nextSkill === previousSkill;
+  });
+  if (nextSkill && !next.includes(nextSkill)) next.push(nextSkill);
+  return next;
+}
+
 export function fighterPatchForType(
   catalog: FactionCatalog | undefined,
   typeName: string,
@@ -397,6 +467,7 @@ export function fighterPatchForType(
     skills: string[];
     baseCost: number;
     xp: number;
+    specialization?: string;
   },
 ) {
   const def = findType(catalog, typeName);
@@ -404,16 +475,21 @@ export function fighterPatchForType(
   const archetypes = catalogArchetypes(catalog);
   const kept = current.subtypes.filter((subtype) => archetypes.includes(subtype));
   const base = def?.subtypes ?? [];
+  const subtypes = [...base, ...kept.filter((subtype) => !base.includes(subtype))];
   const previousInnate = new Set(innateSkillsOf(previous));
+  const innate = innateSkillsOf(def);
   const extras = current.skills.filter((skill) => skill && !previousInnate.has(skill));
   const skills: string[] = [];
-  for (const name of [...innateSkillsOf(def), ...extras]) {
+  for (const name of [...innate, ...extras]) {
     if (!skills.includes(name)) skills.push(name);
   }
+  const previousSpec = current.specialization ?? '';
+  const specialization = canonicalSpecialization(typeName, subtypes, previousSpec);
   return {
     type: typeName,
-    subtypes: [...base, ...kept.filter((subtype) => !base.includes(subtype))],
-    skills,
+    subtypes,
+    skills: skillsWithSpecialization(skills, previousSpec, specialization, innate),
+    specialization,
     baseCost: def?.baseCost ?? current.baseCost,
     xp: def?.xp ?? current.xp,
   };

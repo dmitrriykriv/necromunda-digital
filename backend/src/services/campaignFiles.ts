@@ -469,6 +469,11 @@ export async function publishRoster(
   }
   const roster = normalizeRoster(source);
   roster.id = id;
+  roster.fighters = roster.fighters.map((fighter) => {
+    const next = { ...fighter };
+    delete next.availability;
+    return next;
+  });
   const saved = await saveRoster(libraryDir, roster);
   return { file: saved.file, roster: saved.roster };
 }

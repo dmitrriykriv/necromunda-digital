@@ -251,8 +251,8 @@
         ]
       },
       "rules": [
-        "Специалист штурма: Enforcer Subjugator Patrol Officer может выбрать только одну из следующих специализаций:",
-        "Снаряжение медика: при добавлении в ростер банды Enforcer Subjugator Patrol Officer может купить оружие и снаряжение из списка Palanite Enforcer."
+        "Специалист штурма: Enforcer Subjugator Patrol Officer может выбрать только одну из следующих специализаций: Gunner, Brawler, Medic.",
+        "Снаряжение: при добавлении в ростер банды Enforcer Subjugator Patrol Officer может купить оружие и снаряжение из списка Palanite Enforcer."
       ],
       "skillAccess": {
         "primary": [

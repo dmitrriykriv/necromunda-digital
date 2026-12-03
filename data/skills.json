@@ -1,0 +1,200 @@
+[
+  {
+    "id": "agility",
+    "name": "Ловкость",
+    "skills": [
+      {
+        "name": "Catfall",
+        "label": "Падение кошкой"
+      },
+      {
+        "name": "Clamber",
+        "label": "Лазание"
+      },
+      {
+        "name": "Dodge",
+        "label": "Уворот"
+      },
+      {
+        "name": "Mighty Leap",
+        "label": "Могучий прыжок"
+      },
+      {
+        "name": "Spring Up",
+        "label": "Вскочить"
+      },
+      {
+        "name": "Sprint",
+        "label": "Спринт"
+      }
+    ]
+  },
+  {
+    "id": "brawn",
+    "name": "Сила",
+    "skills": [
+      {
+        "name": "Bull Charge",
+        "label": "Бычий натиск"
+      },
+      {
+        "name": "Bulging Biceps",
+        "label": "Мощные бицепсы"
+      },
+      {
+        "name": "Fearsome",
+        "label": "Устрашающий"
+      },
+      {
+        "name": "Iron Jaw",
+        "label": "Железная челюсть"
+      },
+      {
+        "name": "Nerves of Steel",
+        "label": "Стальные нервы"
+      },
+      {
+        "name": "Unstoppable",
+        "label": "Неудержимый"
+      }
+    ]
+  },
+  {
+    "id": "combat",
+    "name": "Бой",
+    "skills": [
+      {
+        "name": "Berserker",
+        "label": "Берсерк"
+      },
+      {
+        "name": "Combat Master",
+        "label": "Мастер боя"
+      },
+      {
+        "name": "Headbutt",
+        "label": "Удар головой"
+      },
+      {
+        "name": "Heavy Blows",
+        "label": "Тяжёлые удары"
+      },
+      {
+        "name": "Rain of Blows",
+        "label": "Град ударов"
+      },
+      {
+        "name": "Two-weapon Fighter",
+        "label": "Два оружия"
+      }
+    ]
+  },
+  {
+    "id": "cunning",
+    "name": "Хитрость",
+    "skills": [
+      {
+        "name": "Backstab",
+        "label": "Удар в спину"
+      },
+      {
+        "name": "Counter-attack",
+        "label": "Контратака"
+      },
+      {
+        "name": "Cut-throat",
+        "label": "Горлорез"
+      },
+      {
+        "name": "Infiltrate",
+        "label": "Инфильтрация"
+      },
+      {
+        "name": "Lie Low",
+        "label": "Прижаться"
+      },
+      {
+        "name": "Overwatch",
+        "label": "Надзор"
+      }
+    ]
+  },
+  {
+    "id": "savant",
+    "name": "Знаток",
+    "skills": [
+      {
+        "name": "Connected",
+        "label": "Связи"
+      },
+      {
+        "name": "Fast Reload",
+        "label": "Быстрая перезарядка"
+      },
+      {
+        "name": "Iron Will",
+        "label": "Железная воля"
+      },
+      {
+        "name": "Medicate",
+        "label": "Медикаменты"
+      },
+      {
+        "name": "Mentor",
+        "label": "Наставник"
+      },
+      {
+        "name": "Munitioneer",
+        "label": "Оружейник"
+      }
+    ]
+  },
+  {
+    "id": "shooting",
+    "name": "Стрельба",
+    "skills": [
+      {
+        "name": "Fast Shot",
+        "label": "Быстрый выстрел"
+      },
+      {
+        "name": "Gunfighter",
+        "label": "Дуэлянт"
+      },
+      {
+        "name": "Hip-shooting",
+        "label": "Стрельба с бедра"
+      },
+      {
+        "name": "Marksman",
+        "label": "Меткий стрелок"
+      },
+      {
+        "name": "Precision Shot",
+        "label": "Точный выстрел"
+      },
+      {
+        "name": "Sharpshooter",
+        "label": "Снайпер"
+      }
+    ]
+  },
+  {
+    "id": "inherent",
+    "name": "Врождённые",
+    "skills": [
+      {
+        "name": "Hit & Run",
+        "label": "Удар и беги"
+      },
+      {
+        "name": "Inspiring",
+        "label": "Вдохновляющий"
+      },
+      {
+        "name": "Juggernaut",
+        "label": "Джаггернаут"
+      }
+    ]
+  }
+]

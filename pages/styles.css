@@ -1882,6 +1882,16 @@ ul.rule-list li.sub {
     gap: 6px;
 }
 
+.arb-cycle-next .mh-btn {
+    height: 46px;
+}
+
+.arb-cycle-next .arb-muted {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+}
+
 .arb-cycle {
     appearance: none;
     position: relative;
@@ -2120,6 +2130,87 @@ ul.rule-list li.sub {
     margin: 0 0 12px;
 }
 
+.arb-player details.fold {
+    margin: 12px 0 0;
+}
+
+.arb-fighter + .arb-fighter {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--accent);
+}
+
+.arb-actions-row.arb-item-row {
+    grid-template-columns: minmax(180px, 1.5fr) minmax(140px, 1fr) 100px auto;
+}
+
+.arb-actions-row.arb-skill-row {
+    grid-template-columns: 90px minmax(220px, 1.5fr) minmax(140px, 1fr);
+}
+
+.skill-menu {
+    position: relative;
+}
+
+.skill-menu-btn {
+    text-align: left;
+    cursor: pointer;
+}
+
+.skill-menu-panel {
+    position: absolute;
+    z-index: 40;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    max-height: 320px;
+    overflow: auto;
+    padding: 4px 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.skill-menu-group {
+    padding: 6px 12px 2px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+}
+
+.skill-menu-item {
+    display: block;
+    width: 100%;
+    padding: 6px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.86rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.skill-menu-item:hover,
+.skill-menu-item.is-on {
+    background: var(--accent-dim);
+}
+
+.skill-menu-group.skill-access-p,
+.skill-menu-item.skill-access-p {
+    color: #f0954a;
+    font-weight: 600;
+}
+
+.skill-menu-group.skill-access-s,
+.skill-menu-item.skill-access-s {
+    color: #5b9dd9;
+    font-weight: 400;
+}
+
 .arb-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -2196,6 +2287,23 @@ ul.rule-list li.sub {
     gap: 8px;
     margin-bottom: 8px;
     align-items: center;
+}
+
+.arb-xp-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.arb-xp-row .mh-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 6px;
+    font-size: 0.68rem;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
 .arb-table-wrap {
@@ -2351,7 +2459,9 @@ ul.rule-list li.sub {
         border-radius: var(--radius);
     }
 
-    .arb-actions-row {
+    .arb-actions-row,
+    .arb-actions-row.arb-item-row,
+    .arb-actions-row.arb-skill-row {
         grid-template-columns: 1fr;
     }
 }

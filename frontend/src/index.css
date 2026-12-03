@@ -461,6 +461,33 @@ select.skill-picker optgroup.skill-access-s {
   overflow-wrap: anywhere;
 }
 
+.print-mini-blank {
+  align-items: stretch;
+  gap: 8mm;
+  justify-content: center;
+}
+
+.print-mini-field {
+  margin: 0;
+  width: 100%;
+}
+
+.print-mini-field > span:first-child {
+  color: #9aa0ad;
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin-bottom: 2.5mm;
+  text-transform: uppercase;
+}
+
+.print-mini-line {
+  border-bottom: 0.45mm solid #c8c2b8;
+  display: block;
+  height: 9mm;
+}
+
 @media print {
   @page {
     margin: 8mm;
@@ -579,7 +606,12 @@ select.skill-picker optgroup.skill-access-s {
     color: #161616;
   }
 
-  .print-mini-type {
+  .print-mini-type,
+  .print-mini-field > span:first-child {
     color: #5b5b5b;
+  }
+
+  .print-mini-line {
+    border-bottom-color: #161616;
   }
 }

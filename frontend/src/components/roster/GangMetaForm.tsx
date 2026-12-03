@@ -1,4 +1,4 @@
-import { canChangeFaction, FACTIONS } from '@shared/roster';
+import { canChangeFaction, campaignWealth, FACTIONS, hoardCredits } from '@shared/roster';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -76,6 +76,26 @@ export function GangMetaForm() {
           Мягкий потолок сборки (обычно 1000). 0 — без ограничения.
         </span>
       </label>
+      {roster.hoard ? (
+        <div className="sm:col-span-2 lg:col-span-4 text-sm">
+          <p className="font-medium">Склад кампании</p>
+          <p className="text-muted-foreground">
+            Остаток {hoardCredits(roster)} кр. · богатство {campaignWealth(roster)} кр.
+          </p>
+          {roster.hoard.items.length === 0 ? (
+            <p className="text-muted-foreground">Предметов на складе нет.</p>
+          ) : (
+            <ul className="mt-1 text-muted-foreground">
+              {roster.hoard.items.map((item, index) => (
+                <li key={`${item.name}-${index}`}>
+                  {item.name || 'Предмет'}
+                  {item.cost ? ` · ${item.cost} кр.` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
       <label className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
         <Label htmlFor="gang-notes">Заметки</Label>
         <Textarea

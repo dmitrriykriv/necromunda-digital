@@ -68,6 +68,7 @@
         <a href="#summary">Сводка</a>
         <a href="#events">События</a>
         <a href="#actions">Действия</a>
+        <a href="#fighters">Бойцы</a>
         <a href="#triumphs">Триумфы</a>
     </nav>
 
@@ -131,6 +132,12 @@
         <div id="actions-body"></div>
     </section>
 
+    <section class="arb-page" id="page-fighters">
+        <h2>Бойцы кампании<span class="en">Campaign Fighters</span></h2>
+        <p class="lede">Копия ростера этой кампании: склад, остаток кредитов, опыт, ранения и выбытие. Общий ростер не меняется. In Recovery и критическое ранение нельзя выбрать в пост-цикловых действиях.</p>
+        <div id="fighters-body"></div>
+    </section>
+
     <section class="arb-page" id="page-triumphs">
         <h2>Триумфы<span class="en">Triumphs</span></h2>
         <p class="lede">Счётчики по всей кампании: бои и Out of Action суммируются по всем циклам. При ничьей побеждает большее богатство; если снова ничья — триумф получают все.</p>
@@ -152,7 +159,7 @@
 (function () {
   'use strict';
 
-  var PAGES = ['players', 'territories', 'summary', 'events', 'actions', 'triumphs'];
+  var PAGES = ['players', 'territories', 'summary', 'events', 'actions', 'fighters', 'triumphs'];
   var PHASES = [
     { id: 'occupation', name: 'Оккупация', max: 12 },
     { id: 'downtime', name: 'Простой', max: 6 },
@@ -252,6 +259,14 @@
   var rosters = [];
   var rosterDetails = {};
   var rosterPending = {};
+  var advanceDraft = {};
+  var skillDraft = {};
+  var fightersOpen = {};
+  var gearLists = {};
+  var gearPending = {};
+  var factionTypes = {};
+  var skillCatalog = null;
+  var skillPending = false;
   var seq = 1;
 
   function uid(prefix) {
@@ -279,10 +294,18 @@
     return (f.name || 'Боец') + (f.type ? ' · ' + f.type : '');
   }
 
-  function fightersOf(player) {
-    if (!player || !player.rosterFile) return [];
+  function rosterOf(player) {
+    if (!player || !player.rosterFile) return null;
     var details = rosterDetails[rosterKey(player.rosterFile)];
-    return (details && details.fighters) || [];
+    return details && Array.isArray(details.fighters) ? details : null;
+  }
+
+  function fightersOf(player) {
+    var roster = rosterOf(player);
+    if (!roster) return [];
+    return roster.fighters.filter(function (fighter) {
+      return fighter.availability !== 'recovery' && fighter.availability !== 'critical';
+    });
   }
 
   function fighterOptions(player, selected) {
@@ -604,6 +627,35 @@
       var evs = state.events[key] || {};
       return Object.keys(evs).some(function (id) { return eventFilled(evs[id]); });
     });
+  }
+
+  function cycleHasEvents(n) {
+    var key = cycleKey(n);
+    if (isShort()) return (state.battles[key] || []).length > 0;
+    var evs = state.events[key] || {};
+    return Object.keys(evs).some(function (id) { return eventFilled(evs[id]); });
+  }
+
+  function clearCycleEvents() {
+    var key = cycleKey();
+    if (isShort()) {
+      var battles = (state.battles[key] || []).slice();
+      for (var i = battles.length - 1; i >= 0; i--) restoreStake(battles[i]);
+      delete state.battles[key];
+      return;
+    }
+    var bag = state.events[key] || {};
+    var ids = Object.keys(bag);
+    for (var j = ids.length - 1; j >= 0; j--) restoreStake(bag[ids[j]]);
+    delete state.events[key];
+  }
+
+  function eventsToolbar() {
+    return '<div class="arb-bar"><p class="arb-muted">' + esc(cycleTitle(state.cycle)) +
+      (state.cycle === state.liveCycle ? '' : ' · просмотр') + '</p>' +
+      '<button type="button" class="mh-btn mh-btn-ghost" data-act="clear-cycle-events"' +
+      (cycleHasEvents() ? '' : ' disabled') +
+      ' title="Убрать записи этого цикла и вернуть ставки к состоянию до этих боёв">Очистить события цикла</button></div>';
   }
 
   function battlesOf(n) {
@@ -1019,7 +1071,23 @@
       });
       html += '</div></div>';
     });
+    html += nextCycleControl();
     $('cycle-strip').innerHTML = html;
+  }
+
+  function nextCycleControl() {
+    if (state.status === 'finished') {
+      return '<div class="arb-cycle-group arb-cycle-next"><span class="arb-cycle-phase">Ход</span>' +
+        '<span class="arb-muted">Кампания завершена</span></div>';
+    }
+    if (state.liveCycle >= cycleTotal()) {
+      return '<div class="arb-cycle-group arb-cycle-next"><span class="arb-cycle-phase">Ход</span>' +
+        '<span class="arb-muted">Последний цикл</span></div>';
+    }
+    var nxt = cycleInfo(state.liveCycle + 1);
+    return '<div class="arb-cycle-group arb-cycle-next"><span class="arb-cycle-phase">Ход</span>' +
+      '<button type="button" class="mh-btn mh-btn-primary" data-act="next-cycle" title="' +
+      esc(cycleTitle(nxt.n)) + '">Следующий цикл · ' + nxt.n + '</button></div>';
   }
 
   function renderCycleNote() {
@@ -1121,8 +1189,15 @@
     if (state.cycle !== state.liveCycle) {
       bar.innerHTML = '<button type="button" class="mh-btn mh-btn-primary" data-act="set-live">Сделать цикл ' +
         state.cycle + ' текущим</button>';
+    } else if (state.status !== 'finished' && state.liveCycle < cycleTotal()) {
+      var nxt = cycleInfo(state.liveCycle + 1);
+      bar.innerHTML = '<span class="arb-muted">Это текущий цикл.</span>' +
+        '<button type="button" class="mh-btn mh-btn-primary" data-act="next-cycle">Следующий цикл · ' +
+        nxt.n + ' · ' + esc(nxt.phaseName) + '</button>';
     } else {
-      bar.innerHTML = '<span class="arb-muted">Это текущий цикл кампании.</span>';
+      bar.innerHTML = '<span class="arb-muted">' +
+        (state.status === 'finished' ? 'Кампания завершена.' : 'Это последний цикл кампании.') +
+        '</span>';
     }
 
     var info = cycleInfo(state.cycle);
@@ -1209,14 +1284,17 @@
       btn.title = locked ? 'В кампании уже есть события. Удалите их во всех циклах, чтобы сменить режим.' : '';
     });
     var note = $('cycle-mode-note');
-    if (!note) return;
-    if (locked) {
-      note.textContent = 'Режим кампании зафиксирован. Чтобы сменить его, удалите все события во всех циклах.';
-      return;
+    if (note) {
+      if (locked) {
+        note.textContent = 'Режим кампании зафиксирован. Чтобы сменить его, удалите все события во всех циклах.';
+      } else {
+        note.textContent = short
+          ? 'Режим кампании: одна карточка на бой. Игрок за цикл либо вызывает, либо отвечает.'
+          : 'Режим кампании: отдельная карточка на каждого игрока.';
+      }
     }
-    note.textContent = short
-      ? 'Режим кампании: одна карточка на бой. Игрок за цикл либо вызывает, либо отвечает.'
-      : 'Режим кампании: отдельная карточка на каждого игрока.';
+    var clearBtn = document.querySelector('[data-act="clear-cycle-events"]');
+    if (clearBtn) clearBtn.disabled = !cycleHasEvents();
   }
 
   function sideBlock(battle, role) {
@@ -1245,8 +1323,7 @@
   }
 
   function renderFullCycle(box) {
-    var html = '<p class="arb-muted">' + esc(cycleTitle(state.cycle)) +
-      (state.cycle === state.liveCycle ? '' : ' · просмотр') + '</p>';
+    var html = eventsToolbar();
     state.players.forEach(function (p) {
       var ev = eventFor(p.id);
       html += '<div class="mh-panel arb-player"><h3>' + esc(playerLabel(p)) + '</h3><div class="arb-grid">' +
@@ -1279,8 +1356,7 @@
 
   function renderShortCycle(box) {
     var list = battlesOf();
-    var html = '<p class="arb-muted">' + esc(cycleTitle(state.cycle)) +
-      (state.cycle === state.liveCycle ? '' : ' · просмотр') + '</p>';
+    var html = eventsToolbar();
     if (!list.length) {
       html += '<p class="arb-empty">Боёв в этом цикле ещё нет. В одной карточке сразу оба игрока.</p>';
     }
@@ -1404,6 +1480,7 @@
     if (page === 'summary') renderOverview();
     if (page === 'events') renderCycle();
     if (page === 'actions') renderActions();
+    if (page === 'fighters') renderFighters();
     if (page === 'triumphs') renderTriumphs();
     renderSummary();
   }
@@ -1423,11 +1500,11 @@
       a.classList.toggle('is-on', a.getAttribute('href') === '#' + page);
     });
     renderPage(page);
-    if (page === 'actions') {
+    if (page === 'actions' || page === 'fighters') {
       state.players.forEach(function (p) {
         if (!p.rosterFile || rosterDetails[rosterKey(p.rosterFile)]) return;
         loadRosterDetails(p.rosterFile).then(function () {
-          if (currentPage() === 'actions') renderActions();
+          if (currentPage() === page) renderPage(page);
         });
       });
     }
@@ -1725,6 +1802,7 @@
     state.battles = {};
     rosterDetails = {};
     rosterPending = {};
+    fightersOpen = {};
     resetNameLists({});
     closeNameEditor();
     $('camp-name').value = '';
@@ -1747,6 +1825,7 @@
     state.liveCycle = Number(meta.liveCycle) || 1;
     state.cycle = state.liveCycle;
     state.eventMode = meta.eventMode === 'short' ? 'short' : 'full';
+    fightersOpen = {};
     state.players = (doc.players || []).map(function (p) {
       p.sourceRosterFile = p.sourceRosterFile || '';
       p.rosterFile = p.rosterFile || '';
@@ -1961,13 +2040,8 @@
       player.sourceRosterFile = sourceFile;
       player.rosterFile = result.body.file;
       var roster = result.body.roster || {};
-      rosterDetails[rosterKey(player.rosterFile)] = {
-        reputation: roster.reputation || 1,
-        stash: Number(roster.stash) || 0,
-        fighters: (roster.fighters || []).map(function (f) {
-          return { id: f.id, name: f.name, type: f.type };
-        })
-      };
+      rosterDetails[rosterKey(player.rosterFile)] = roster;
+      ensureHoard(roster);
       if (!player.gangName) player.gangName = roster.name || '';
       applyRosterToPlayer(player, sourceFile);
       setSaveNote('Ростер скопирован в кампанию.');
@@ -1992,14 +2066,9 @@
       .then(function (roster) {
         delete rosterPending[key];
         if (!roster) return null;
-        rosterDetails[key] = {
-          reputation: roster.reputation || 1,
-          stash: Number(roster.stash) || 0,
-          fighters: (roster.fighters || []).map(function (f) {
-            return { id: f.id, name: f.name, type: f.type };
-          })
-        };
-        return rosterDetails[key];
+        rosterDetails[key] = roster;
+        ensureHoard(roster);
+        return roster;
       })
       .catch(function () {
         delete rosterPending[key];
@@ -2015,7 +2084,8 @@
     if (index) player.rating = index.rating || 0;
     if (details) {
       player.reputation = details.reputation || 1;
-      player.wealth = (index && index.rating ? index.rating : Number(player.rating) || 0) + details.stash;
+      var credits = details.hoard ? Math.max(0, Number(details.hoard.credits) || 0) : 0;
+      player.wealth = (Number(player.rating) || 0) + credits;
     } else if (index && !player.wealth) {
       player.wealth = index.rating || 0;
     }
@@ -2025,15 +2095,858 @@
     copyLibraryRoster(player, file);
   }
 
+  function ensureHoard(roster) {
+    if (!roster.hoard || typeof roster.hoard !== 'object') roster.hoard = { credits: 0, items: [] };
+    if (!Array.isArray(roster.hoard.items)) roster.hoard.items = [];
+    roster.hoard.credits = Math.max(0, Math.round(Number(roster.hoard.credits) || 0));
+    return roster.hoard;
+  }
+
+  function ensureFighterRecord(fighter) {
+    if (!fighter.adjustments || typeof fighter.adjustments !== 'object') fighter.adjustments = {};
+    if (!Array.isArray(fighter.injuries)) fighter.injuries = [];
+    if (!fighter.availability) fighter.availability = '';
+    if (!Array.isArray(fighter.log)) fighter.log = [];
+    return fighter;
+  }
+
+  function addFighterLog(fighter, kind, text) {
+    ensureFighterRecord(fighter);
+    fighter.log.push({ id: uid('j'), kind: kind, text: text });
+  }
+
+  function bumpStat(fighter, stat, delta) {
+    ensureFighterRecord(fighter);
+    var next = (Number(fighter.adjustments[stat]) || 0) + delta;
+    if (next) fighter.adjustments[stat] = next;
+    else delete fighter.adjustments[stat];
+  }
+
+  function rosterCost(fighter) {
+    var gear = (fighter.equipment || []).reduce(function (sum, item) {
+      return sum + (Number(item.cost) || 0);
+    }, 0);
+    return (Number(fighter.baseCost) || 0) + gear;
+  }
+
+  function syncPlayerEconomy(player) {
+    var roster = rosterOf(player);
+    if (!roster) return;
+    var rating = (roster.fighters || []).reduce(function (sum, fighter) {
+      return sum + rosterCost(fighter);
+    }, 0);
+    player.rating = rating;
+    player.wealth = rating + ensureHoard(roster).credits;
+  }
+
+  var rosterSaveChain = Promise.resolve();
+
+  function saveRosterCopy(player) {
+    var job = function () {
+      var roster = rosterOf(player);
+      if (!state.id || !player.rosterFile || !roster) {
+        setSaveNote('Сначала сохраните кампанию и скопируйте ростер.');
+        return Promise.resolve(null);
+      }
+      ensureHoard(roster);
+      syncPlayerEconomy(player);
+      return fetch('/api/campaigns/' + encodeURIComponent(state.id) + '/rosters', {
+        method: 'PUT',
+        headers: jsonHeaders(),
+        body: JSON.stringify(roster)
+      }).then(function (res) {
+        return res.json().then(function (body) { return { ok: res.ok, body: body }; });
+      }).then(function (result) {
+        if (!result.ok) setSaveNote((result.body && result.body.error) || 'Не удалось записать ростер кампании.');
+        else setSaveNote('Ростер кампании обновлён. Остаток склада ' + ensureHoard(roster).credits + ' кр.');
+        return result;
+      }).catch(function () {
+        setSaveNote('Сервер недоступен.');
+        return null;
+      });
+    };
+    rosterSaveChain = rosterSaveChain.then(job, job);
+    return rosterSaveChain;
+  }
+
+  function spendHoard(player, amount) {
+    var roster = rosterOf(player);
+    if (!roster) return false;
+    var hoard = ensureHoard(roster);
+    amount = Math.max(0, Math.round(Number(amount) || 0));
+    if (hoard.credits < amount) {
+      setSaveNote('На складе ' + hoard.credits + ' кр., нужно ' + amount + '.');
+      return false;
+    }
+    hoard.credits -= amount;
+    return true;
+  }
+
+  function gainHoard(player, amount) {
+    var roster = rosterOf(player);
+    if (!roster) return;
+    ensureHoard(roster).credits += Math.max(0, Math.round(Number(amount) || 0));
+  }
+
+  function takeGear(roster, fighter) {
+    var hoard = ensureHoard(roster);
+    (fighter.equipment || []).forEach(function (item) {
+      if (!item || !item.name) return;
+      hoard.items.push({
+        name: item.name,
+        cost: Number(item.cost) || 0,
+        slots: Number(item.slots) || 0,
+        extras: item.extras || []
+      });
+    });
+  }
+
+  function removeFighter(player, fighter, keepGear) {
+    var roster = rosterOf(player);
+    if (!roster) return;
+    if (keepGear) takeGear(roster, fighter);
+    roster.fighters = roster.fighters.filter(function (item) { return item.id !== fighter.id; });
+  }
+
+  function addXp(fighter, amount, text) {
+    fighter.xp = Math.max(0, (Number(fighter.xp) || 0) + amount);
+    addFighterLog(fighter, 'xp', text);
+    maybePromote(fighter);
+  }
+
+  function xpGrantText(amount, reason) {
+    return '+' + amount + ' XP: ' + reason;
+  }
+
+  function lastXpGrant(fighter, amount, reason) {
+    var needle = xpGrantText(amount, reason);
+    var log = fighter.log || [];
+    for (var i = log.length - 1; i >= 0; i--) {
+      if (log[i].kind === 'xp' && log[i].text === needle) return i;
+    }
+    return -1;
+  }
+
+  function undoPromote(fighter, pattern, apply) {
+    var log = fighter.log || [];
+    for (var i = log.length - 1; i >= 0; i--) {
+      if (log[i].kind === 'promote' && pattern.test(log[i].text || '')) {
+        apply(log[i]);
+        log.splice(i, 1);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function maybeDemote(fighter) {
+    var xp = Number(fighter.xp) || 0;
+    if (xp < 37) {
+      undoPromote(fighter, /повышен до чемпиона/, function () {
+        fighter.subtypes = (fighter.subtypes || []).map(function (item) {
+          return /^champion$/i.test(item) ? 'Ganger' : item;
+        });
+      });
+    }
+    if (xp < 13) {
+      undoPromote(fighter, /гэнгером-специалистом/, function (entry) {
+        var subs = (fighter.subtypes || []).filter(function (item) { return !/^ganger$/i.test(item); });
+        if (/Добавлен Specialist/.test(entry.text || '')) {
+          var removed = false;
+          subs = subs.filter(function (item) {
+            if (!removed && /^specialist$/i.test(item)) {
+              removed = true;
+              return false;
+            }
+            return true;
+          });
+        }
+        if (!subs.some(function (item) { return /prospect/i.test(item); })) subs.push('Prospect');
+        fighter.subtypes = subs;
+        fighter.baseCost = Math.max(0, (Number(fighter.baseCost) || 0) - 15);
+      });
+    }
+  }
+
+  function removeXp(fighter, amount, reason) {
+    amount = Math.max(0, Number(amount) || 0);
+    var index = lastXpGrant(fighter, amount, reason);
+    if (index < 0) {
+      setSaveNote('Нет такого начисления, чтобы его снять.');
+      return false;
+    }
+    fighter.xp = Math.max(0, (Number(fighter.xp) || 0) - amount);
+    fighter.log.splice(index, 1);
+    maybeDemote(fighter);
+    return true;
+  }
+
+  function maybePromote(fighter) {
+    var subs = fighter.subtypes || [];
+    var xp = Number(fighter.xp) || 0;
+    if (xp >= 13 && subs.some(function (item) { return /prospect/i.test(item); }) &&
+        !subs.some(function (item) { return /^ganger$/i.test(item); })) {
+      var addedSpecialist = !subs.some(function (item) { return /specialist/i.test(item); });
+      fighter.subtypes = subs.filter(function (item) { return !/prospect/i.test(item); });
+      fighter.subtypes.push('Ganger');
+      if (addedSpecialist) fighter.subtypes.push('Specialist');
+      fighter.baseCost = (Number(fighter.baseCost) || 0) + 15;
+      addFighterLog(fighter, 'promote', 'Проспект стал гэнгером-специалистом, +15 к стоимости.' +
+        (addedSpecialist ? ' Добавлен Specialist.' : ''));
+    }
+    subs = fighter.subtypes || [];
+    if (xp >= 37 && subs.some(function (item) { return /^ganger$/i.test(item); }) &&
+        !subs.some(function (item) { return /champion/i.test(item); })) {
+      fighter.subtypes = subs.map(function (item) { return /^ganger$/i.test(item) ? 'Champion' : item; });
+      addFighterLog(fighter, 'promote', 'Гэнгер повышен до чемпиона.');
+    }
+  }
+
+  function ranksReached(xp) {
+    return [13, 37, 85, 133, 229].filter(function (rank) { return (Number(xp) || 0) >= rank; }).length;
+  }
+
+  function advancesTaken(fighter) {
+    return (fighter.log || []).filter(function (entry) { return entry.kind === 'advance'; }).length;
+  }
+
+  function choicesExact(gate) {
+    if (gate === 2) return [
+      { label: '+1 Ld', stat: 'Ld', cost: 5 },
+      { label: '+1 Int', stat: 'Int', cost: 5 },
+      { label: 'Primary-навык', skill: true, cost: 5 }
+    ];
+    if (gate === 3) return [
+      { label: '+1 Cl', stat: 'Cl', cost: 5 },
+      { label: '+1 Wil', stat: 'Wil', cost: 5 }
+    ];
+    if (gate === 5) return [
+      { label: 'Secondary-навык', skill: true, cost: 10 }
+    ];
+    if (gate === 6) return [
+      { label: '+1 I', stat: 'I', cost: 10 },
+      { label: '+1 M', stat: 'M', cost: 10 }
+    ];
+    if (gate === 7) return [];
+    if (gate === 9) return [
+      { label: '+1 WS', stat: 'WS', cost: 15 },
+      { label: '+1 BS', stat: 'BS', cost: 15 }
+    ];
+    if (gate === 10) return [
+      { label: '+1 S', stat: 'S', cost: 20 },
+      { label: '+1 T', stat: 'T', cost: 20 }
+    ];
+    if (gate === 11) return [
+      { label: '+1 W', stat: 'W', cost: 20 },
+      { label: '+1 A', stat: 'A', cost: 20 },
+      { label: '+1 Sv', stat: 'Sv', cost: 20 }
+    ];
+    if (gate === 12) return [
+      { label: 'Любой навык', skill: true, cost: 30 }
+    ];
+    return [];
+  }
+
+  function advanceChoices(roll) {
+    var n = Number(roll);
+    if (n < 2 || n > 12) return [];
+    var merged = [];
+    var seen = {};
+    [2, 3, 5, 6, 7, 9, 10, 11, 12].forEach(function (gate) {
+      if (gate > n) return;
+      choicesExact(gate === 7 ? 5 : gate).forEach(function (choice) {
+        if (gate === 7 && choice.label === 'Secondary-навык') {
+          choice = { label: choice.label, skill: true, cost: 15 };
+        }
+        if (seen[choice.label]) return;
+        seen[choice.label] = true;
+        merged.push(choice);
+      });
+    });
+    if (n >= 5 && !seen['Primary-навык']) {
+      merged.push({ label: 'Primary-навык', skill: true, cost: 10 });
+    }
+    return merged;
+  }
+
+  function applyAdvance(fighter, choice, skillName) {
+    if (choice.skill) {
+      var name = (skillName || '').trim();
+      if (!name) {
+        setSaveNote('Впишите название навыка.');
+        return false;
+      }
+      if (!fighter.skills) fighter.skills = [];
+      fighter.skills.push(name);
+    }
+    if (choice.stat) bumpStat(fighter, choice.stat, 1);
+    fighter.baseCost = (Number(fighter.baseCost) || 0) + choice.cost;
+    addFighterLog(fighter, 'advance', choice.label + (choice.skill && skillName ? ' (' + skillName + ')' : '') + ', +' + choice.cost + ' к стоимости.');
+    return true;
+  }
+
+  function validD66(roll) {
+    var n = Number(roll);
+    var tens = Math.floor(n / 10);
+    var ones = n % 10;
+    return tens >= 1 && tens <= 6 && ones >= 1 && ones <= 6;
+  }
+
+  function injuryForRoll(roll) {
+    var n = Number(roll);
+    if (!validD66(n)) return null;
+    if (n === 11) return { name: 'Урок усвоен', xp: 'd3' };
+    if (n === 12) return { name: 'Вечная вражда', note: 'Hatred (тип банды)' };
+    if (n === 13) return { name: 'Горькая вражда', note: 'Hatred (банда)' };
+    if (n === 14) return { name: 'Личная вражда', note: 'Hatred (модель)' };
+    if (n === 15) return { name: 'Ужасные шрамы', note: 'Fearsome' };
+    if (n === 16) return { name: 'Внушительные шрамы', stat: 'Ld', delta: 1 };
+    if (n >= 21 && n <= 26) return { name: 'Без сознания' };
+    if (n >= 31 && n <= 46) return { name: 'Тяжёлая рана', availability: 'recovery' };
+    if (n === 51) return { name: 'Травма глаза', availability: 'recovery', stat: 'BS', delta: -1 };
+    if (n === 52) return { name: 'Травма руки', availability: 'recovery', stat: 'WS', delta: -1 };
+    if (n === 53) return { name: 'Хромота', availability: 'recovery', stat: 'M', delta: -1 };
+    if (n === 54) return { name: 'Травма позвоночника', availability: 'recovery', stat: 'S', delta: -1 };
+    if (n === 55) return { name: 'Ослабление', availability: 'recovery', stat: 'T', delta: -1 };
+    if (n === 56) return { name: 'Травма головы', availability: 'recovery', stat: 'Ld', delta: -1 };
+    if (n === 61 || n === 62) return { name: 'Захвачен', availability: 'captured' };
+    if (n >= 63 && n <= 65) return { name: 'Критическое ранение', availability: 'critical' };
+    if (n === 66) return { name: 'Памятная смерть', dead: true };
+    return null;
+  }
+
+  function rollD6() {
+    return 1 + Math.floor(Math.random() * 6);
+  }
+
+  function rollD66() {
+    return rollD6() * 10 + rollD6();
+  }
+
+  function applyInjury(player, fighter, roll) {
+    var found = injuryForRoll(roll);
+    if (!found) {
+      setSaveNote('Нужен бросок D66: десятки и единицы от 1 до 6.');
+      return false;
+    }
+    if (found.dead) {
+      addFighterLog(fighter, 'injury', 'D66 ' + roll + ': памятная смерть. Враг может получить +1 XP.');
+      removeFighter(player, fighter, true);
+      return true;
+    }
+    ensureFighterRecord(fighter);
+    if (found.xp === 'd3') addXp(fighter, 1 + Math.floor(Math.random() * 3), 'Урок усвоен, D3 XP');
+    if (found.stat) bumpStat(fighter, found.stat, found.delta || 0);
+    if (found.availability) fighter.availability = found.availability;
+    fighter.injuries.push({
+      id: uid('j'),
+      roll: String(roll),
+      name: found.name,
+      note: found.note || '',
+      stat: found.stat || '',
+      delta: found.delta || 0
+    });
+    addFighterLog(fighter, 'injury', 'D66 ' + roll + ': ' + found.name + (found.note ? ' (' + found.note + ')' : ''));
+    return true;
+  }
+
+  function availabilityText(value) {
+    if (value === 'recovery') return 'In Recovery';
+    if (value === 'critical') return 'Критическое ранение';
+    if (value === 'captured') return 'Захвачен';
+    return 'В строю';
+  }
+
+  function loadGearList(faction) {
+    if (!faction || gearLists[faction] || gearPending[faction]) return;
+    gearPending[faction] = true;
+    fetch('/data/factions/' + encodeURIComponent(faction) + '.json')
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        gearLists[faction] = ((data && data.equipment) || []).map(function (item) {
+          return {
+            name: item.name || '',
+            cost: Number(item.cost) || 0,
+            slots: Number(item.slots) || 0,
+            category: item.category || 'Снаряжение'
+          };
+        }).filter(function (item) { return item.name; });
+        factionTypes[faction] = ((data && data.types) || []).map(function (type) {
+          return {
+            name: type.name || '',
+            skillAccess: type.skillAccess || null,
+            skillAccessByArchetype: type.skillAccessByArchetype || null
+          };
+        }).filter(function (type) { return type.name; });
+      })
+      .catch(function () {
+        gearLists[faction] = [];
+        factionTypes[faction] = [];
+      })
+      .then(function () {
+        gearPending[faction] = false;
+        if (currentPage() === 'fighters') renderFighters();
+      });
+  }
+
+  function gearByName(faction, name) {
+    var items = gearLists[faction] || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].name === name) return items[i];
+    }
+    return null;
+  }
+
+  function gearSelect(player, faction) {
+    if (faction && !gearLists[faction]) {
+      loadGearList(faction);
+      return '<select class="mh-select" disabled><option>Загрузка списка…</option></select>';
+    }
+    var items = (faction && gearLists[faction]) || [];
+    if (!items.length) {
+      return '<select class="mh-select" disabled><option>Списка нет</option></select>';
+    }
+    var html = '<select class="mh-select" data-draft="item-pick" data-player="' + player.id +
+      '" aria-label="Предмет из списка"><option value="">— из списка —</option>';
+    var groups = [];
+    var seen = {};
+    items.forEach(function (item) {
+      var label = item.category || 'Снаряжение';
+      if (!seen[label]) {
+        seen[label] = [];
+        groups.push(label);
+      }
+      seen[label].push(item);
+    });
+    groups.forEach(function (label) {
+      html += '<optgroup label="' + esc(label) + '">';
+      seen[label].forEach(function (item) {
+        html += '<option value="' + esc(item.name) + '" data-cost="' + item.cost + '" data-slots="' + item.slots + '">' +
+          esc(item.name) + ' · ' + item.cost + '</option>';
+      });
+      html += '</optgroup>';
+    });
+    html += '</select>';
+    return html;
+  }
+
+  function loadSkillCatalog() {
+    if (skillCatalog || skillPending) return;
+    skillPending = true;
+    fetch('/data/skills.json')
+      .then(function (res) { return res.ok ? res.json() : []; })
+      .then(function (data) { skillCatalog = Array.isArray(data) ? data : []; })
+      .catch(function () { skillCatalog = []; })
+      .then(function () {
+        skillPending = false;
+        if (currentPage() === 'fighters') renderFighters();
+      });
+  }
+
+  function skillAccessOf(type, fighter) {
+    if (!type) return null;
+    var order = ['Brawler', 'Gunslinger', 'Mastermind', 'Survivor', 'Wyrd'];
+    var byArch = type.skillAccessByArchetype;
+    if (byArch) {
+      var subs = fighter.subtypes || [];
+      for (var i = 0; i < order.length; i++) {
+        if (subs.indexOf(order[i]) >= 0 && byArch[order[i]]) return byArch[order[i]];
+      }
+      return null;
+    }
+    return type.skillAccess || null;
+  }
+
+  function skillAccessTag(access, setId) {
+    if (!access) return '';
+    if ((access.primary || []).indexOf(setId) >= 0) return 'основной';
+    if ((access.secondary || []).indexOf(setId) >= 0) return 'вторичный';
+    return '';
+  }
+
+  function skillSelect(player, fighter) {
+    if (!skillCatalog) {
+      loadSkillCatalog();
+      return '<select class="mh-select" disabled><option>Загрузка списка…</option></select>';
+    }
+    if (!skillCatalog.length) {
+      return '<select class="mh-select" disabled><option>Списка нет</option></select>';
+    }
+    var types = factionTypes[(player && rosterOf(player) && rosterOf(player).faction) || ''] || [];
+    var type = null;
+    for (var i = 0; i < types.length; i++) {
+      if (types[i].name === fighter.type) type = types[i];
+    }
+    var access = skillAccessOf(type, fighter);
+    var taken = {};
+    (fighter.skills || []).forEach(function (name) { if (name) taken[name] = true; });
+    var groups = skillCatalog.map(function (group) {
+      return {
+        id: group.id,
+        name: group.name,
+        tag: skillAccessTag(access, group.id),
+        skills: (group.skills || []).filter(function (skill) { return skill.name && !taken[skill.name]; })
+      };
+    }).filter(function (group) { return group.skills.length; });
+    groups.sort(function (a, b) {
+      function rank(tag) { return tag === 'основной' ? 0 : tag === 'вторичный' ? 1 : 2; }
+      return rank(a.tag) - rank(b.tag);
+    });
+    var current = skillDraft[fighter.id] || '';
+    var currentLabel = '— из списка —';
+    var html = '<div class="skill-menu"><button type="button" class="mh-select skill-menu-btn" data-act="skill-menu" data-fighter="' +
+      fighter.id + '" aria-haspopup="listbox">' + esc(currentLabel) + '</button><div class="skill-menu-panel" hidden>';
+    groups.forEach(function (group) {
+      var tagClass = group.tag === 'основной' ? ' skill-access-p' : group.tag === 'вторичный' ? ' skill-access-s' : '';
+      var label = group.name + (group.tag ? ' · ' + group.tag : '');
+      html += '<div class="skill-menu-group' + tagClass + '">' + esc(label) + '</div>';
+      group.skills.forEach(function (skill) {
+        var text = skill.label + ' (' + skill.name + ')';
+        if (skill.name === current) currentLabel = text;
+        html += '<button type="button" class="skill-menu-item' + tagClass + (skill.name === current ? ' is-on' : '') +
+          '" data-act="skill-choose" data-fighter="' + fighter.id + '" data-skill="' + esc(skill.name) + '">' +
+          esc(text) + '</button>';
+      });
+    });
+    html += '</div></div>';
+    return html.replace('>— из списка —<', '>' + esc(currentLabel) + '<');
+  }
+
+  function closeSkillMenus() {
+    document.querySelectorAll('.skill-menu-panel').forEach(function (panel) { panel.hidden = true; });
+  }
+
+  function handleSkillMenu(btn, act) {
+    var menu = btn.closest('.skill-menu');
+    if (!menu) return;
+    var panel = menu.querySelector('.skill-menu-panel');
+    if (act === 'skill-menu') {
+      var open = panel.hidden;
+      closeSkillMenus();
+      panel.hidden = !open;
+      return;
+    }
+    var name = btn.getAttribute('data-skill') || '';
+    var row = menu.closest('.arb-skill-row');
+    var input = row && row.querySelector('[data-draft="skill"]');
+    if (input) input.value = name;
+    skillDraft[btn.getAttribute('data-fighter')] = name;
+    var trigger = menu.querySelector('.skill-menu-btn');
+    if (trigger) trigger.textContent = name ? btn.textContent : '— из списка —';
+    menu.querySelectorAll('.skill-menu-item').forEach(function (item) {
+      item.classList.toggle('is-on', item === btn);
+    });
+    closeSkillMenus();
+  }
+
+  function renderFighters() {
+    var box = $('fighters-body');
+    state.players.forEach(function (player) {
+      if (!player.rosterFile || rosterDetails[rosterKey(player.rosterFile)]) return;
+      loadRosterDetails(player.rosterFile).then(function () {
+        if (currentPage() === 'fighters') renderFighters();
+      });
+    });
+    if (!state.players.length) {
+      box.innerHTML = '<p class="arb-empty">Сначала добавьте игроков и скопируйте ростер в кампанию.</p>';
+      return;
+    }
+    var html = '';
+    state.players.forEach(function (player) {
+      html += '<div class="mh-panel arb-player"><h3>' + esc(playerLabel(player)) + '</h3>';
+      var roster = rosterOf(player);
+      if (!player.rosterFile) {
+        html += '<p class="arb-empty">Нет копии ростера. Выберите общий ростер на вкладке игроков.</p></div>';
+        return;
+      }
+      if (!roster) {
+        html += '<p class="arb-muted">Загрузка ростера…</p></div>';
+        return;
+      }
+      var hoard = ensureHoard(roster);
+      html += '<p><strong>Остаток склада: ' + hoard.credits + ' кр.</strong> · рейтинг ' +
+        (roster.fighters || []).reduce(function (sum, fighter) { return sum + rosterCost(fighter); }, 0) +
+        ' · богатство ' + ((roster.fighters || []).reduce(function (sum, fighter) { return sum + rosterCost(fighter); }, 0) + hoard.credits) +
+        '</p><div class="arb-actions-row">' +
+        '<button type="button" class="mh-btn mh-btn-ghost" data-act="hoard-delta" data-player="' + player.id + '" data-amount="10">+10 кр.</button>' +
+        '<button type="button" class="mh-btn mh-btn-ghost" data-act="hoard-delta" data-player="' + player.id + '" data-amount="-10">−10 кр.</button>' +
+        '<input class="mh-input" data-draft="credits" data-player="' + player.id + '" type="number" min="1" placeholder="Сумма">' +
+        '<button type="button" class="mh-btn mh-btn-ghost" data-act="hoard-custom" data-player="' + player.id + '" data-sign="1">Добавить</button>' +
+        '<button type="button" class="mh-btn mh-btn-ghost" data-act="hoard-custom" data-player="' + player.id + '" data-sign="-1">Списать</button>' +
+        '</div>';
+      if (!hoard.items.length) html += '<p class="arb-muted">Предметов на складе нет.</p>';
+      hoard.items.forEach(function (item, index) {
+        html += '<div class="arb-actions-row"><span>' + esc(item.name || 'Предмет') + ' · ' + (Number(item.cost) || 0) +
+          ' кр.</span><button type="button" class="arb-icon" data-act="hoard-drop" data-player="' + player.id +
+          '" data-index="' + index + '" title="Убрать">×</button></div>';
+      });
+      html += '<div class="arb-actions-row arb-item-row">' + gearSelect(player, roster.faction) +
+        '<input class="mh-input" data-draft="item-name" data-player="' + player.id +
+        '" placeholder="Своё название"><input class="mh-input" data-draft="item-cost" data-player="' + player.id +
+        '" type="number" min="0" placeholder="Цена"><button type="button" class="mh-btn mh-btn-ghost" data-act="hoard-add-item" data-player="' +
+        player.id + '">Положить</button></div>';
+      html += '<button type="button" class="mh-btn mh-btn-ghost" data-act="clear-recovery" data-player="' + player.id +
+        '">Снять In Recovery</button>';
+      var fighterCount = (roster.fighters || []).length;
+      html += '<details class="fold" data-fighters-fold="' + esc(player.id) + '"' +
+        (fightersOpen[player.id] ? ' open' : '') + '><summary><span class="fold-title">Бойцы</span><span class="fold-count">' +
+        fighterCount + '</span></summary><div class="fold-body">';
+      (roster.fighters || []).forEach(function (fighter) {
+        ensureFighterRecord(fighter);
+        var pending = ranksReached(fighter.xp) - advancesTaken(fighter);
+        html += '<article class="arb-fighter" data-fighter-box="' + fighter.id + '"><h4>' + esc(fighterLabel(fighter)) +
+          ' · XP ' + (Number(fighter.xp) || 0) + ' · ' + esc(availabilityText(fighter.availability)) + '</h4>';
+        if ((fighter.injuries || []).length) {
+          html += '<ul>';
+          fighter.injuries.forEach(function (injury) {
+            html += '<li>' + esc(injury.roll + ' ' + injury.name + (injury.note ? ' — ' + injury.note : '')) +
+              ' <button type="button" class="mh-btn mh-btn-ghost" data-act="bionics" data-player="' + player.id +
+              '" data-fighter="' + fighter.id + '" data-injury="' + injury.id + '">Снять за 50</button></li>';
+          });
+          html += '</ul>';
+        }
+        html += '<div class="arb-xp-row">' +
+          xpButton(player, fighter, 1, 'участие в бою', '+1 бой', false) +
+          xpButton(player, fighter, 1, 'серьёзное ранение', '+1 ранил', false) +
+          xpButton(player, fighter, 2, 'вывод из боя', '+2 вывод', false) +
+          xpButton(player, fighter, 1, 'важная цель', '+1 цель', false) +
+          xpButton(player, fighter, 2, 'тренировка', 'Тренировка +2', false) +
+          '</div><div class="arb-xp-row">' +
+          xpButton(player, fighter, 1, 'участие в бою', '−1 бой', true) +
+          xpButton(player, fighter, 1, 'серьёзное ранение', '−1 ранил', true) +
+          xpButton(player, fighter, 2, 'вывод из боя', '−2 вывод', true) +
+          xpButton(player, fighter, 1, 'важная цель', '−1 цель', true) +
+          xpButton(player, fighter, 2, 'тренировка', '−2 трен.', true) +
+          '</div>';
+        if (pending > 0) {
+          var roll = Number(advanceDraft[fighter.id]) || 0;
+          html += '<p>Ждёт продвижений: ' + pending + '</p><div class="arb-actions-row arb-skill-row">' +
+            '<input class="mh-input" data-draft="advance-roll" data-fighter="' + fighter.id + '" type="number" min="2" max="12" value="' +
+            (roll || '') + '" placeholder="2D6">' +
+            skillSelect(player, fighter) +
+            '<input class="mh-input" data-draft="skill" data-fighter="' + fighter.id + '" value="' +
+            esc(skillDraft[fighter.id] || '') + '" placeholder="Свой навык"></div>';
+          advanceChoices(roll).forEach(function (choice, index) {
+            html += '<button type="button" class="mh-btn mh-btn-ghost" data-act="advance" data-player="' + player.id +
+              '" data-fighter="' + fighter.id + '" data-choice="' + index + '">' + esc(choice.label) + ' +' + choice.cost + '</button> ';
+          });
+        }
+        html += '<div class="arb-actions-row"><input class="mh-input" data-draft="injury" data-fighter="' + fighter.id +
+          '" placeholder="D66"><button type="button" class="mh-btn mh-btn-ghost" data-act="roll-injury" data-player="' +
+          player.id + '" data-fighter="' + fighter.id + '">Бросить</button><button type="button" class="mh-btn mh-btn-ghost" data-act="injury" data-player="' +
+          player.id + '" data-fighter="' + fighter.id + '">Записать ранение</button></div>';
+        if (fighter.availability === 'critical') {
+          html += '<button type="button" class="mh-btn mh-btn-ghost" data-act="medical" data-player="' + player.id +
+            '" data-fighter="' + fighter.id + '">К врачу за 30</button> ';
+        }
+        if (fighter.availability === 'captured') {
+          html += '<button type="button" class="mh-btn mh-btn-ghost" data-act="escape" data-player="' + player.id +
+            '" data-fighter="' + fighter.id + '">Побег</button> ' +
+            '<button type="button" class="mh-btn mh-btn-ghost" data-act="ransom" data-player="' + player.id +
+            '" data-fighter="' + fighter.id + '">Выкуп</button> ' +
+            '<button type="button" class="mh-btn mh-btn-ghost" data-act="execute" data-player="' + player.id +
+            '" data-fighter="' + fighter.id + '">Казнь</button> ';
+        }
+        html += '<div class="arb-actions-row"><button type="button" class="mh-btn mh-btn-ghost" data-act="retire" data-player="' +
+          player.id + '" data-fighter="' + fighter.id + '">На пенсию</button>' +
+          '<button type="button" class="mh-btn mh-btn-ghost" data-act="kill" data-player="' + player.id +
+          '" data-fighter="' + fighter.id + '" data-gear="1">Смерть, снаряжение в склад</button>' +
+          '<button type="button" class="mh-btn mh-btn-ghost" data-act="kill" data-player="' + player.id +
+          '" data-fighter="' + fighter.id + '" data-gear="0">Смерть, снаряжение потеряно</button></div>';
+        var tail = (fighter.log || []).slice(-3);
+        if (tail.length) {
+          html += '<p class="arb-muted">' + tail.map(function (entry) { return esc(entry.text); }).join(' · ') + '</p>';
+        }
+        html += '</article>';
+      });
+      html += '</div></details></div>';
+    });
+    box.innerHTML = html;
+  }
+
+  function xpButton(player, fighter, amount, reason, label, down) {
+    var missing = down && lastXpGrant(fighter, amount, reason) < 0;
+    return '<button type="button" class="mh-btn mh-btn-ghost" data-act="' + (down ? 'xp-down' : 'xp') +
+      '" data-player="' + player.id + '" data-fighter="' + fighter.id + '" data-amount="' + amount +
+      '" data-reason="' + esc(reason) + '"' + (missing ? ' disabled' : '') + '>' + label + '</button>';
+  }
+
+  function fighterOf(player, fighterId) {
+    var roster = rosterOf(player);
+    if (!roster) return null;
+    return (roster.fighters || []).find(function (fighter) { return fighter.id === fighterId; }) || null;
+  }
+
+  function draftValue(fighterId, name) {
+    var box = document.querySelector('[data-fighter-box="' + fighterId + '"]');
+    var el = box && box.querySelector('[data-draft="' + name + '"]');
+    return el ? el.value : '';
+  }
+
+  function playerDraft(playerId, name) {
+    var el = document.querySelector('[data-draft="' + name + '"][data-player="' + playerId + '"]');
+    return el ? el.value : '';
+  }
+
+  function commitRoster(player) {
+    saveRosterCopy(player);
+    renderPage(currentPage());
+  }
+
+  function handleRosterAct(btn) {
+    var act = btn.getAttribute('data-act');
+    if (act === 'roll-injury') {
+      var box = btn.closest('[data-fighter-box]');
+      var injuryInput = box && box.querySelector('[data-draft="injury"]');
+      if (injuryInput) injuryInput.value = String(rollD66());
+      return true;
+    }
+    var player = playerById(btn.getAttribute('data-player'));
+    if (!player || !rosterOf(player)) return false;
+    var fighter = fighterOf(player, btn.getAttribute('data-fighter'));
+    if (act === 'hoard-delta') {
+      var amount = Number(btn.getAttribute('data-amount')) || 0;
+      if (amount < 0 && !spendHoard(player, -amount)) return true;
+      if (amount > 0) gainHoard(player, amount);
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'hoard-custom') {
+      var custom = Math.abs(Number(playerDraft(player.id, 'credits')) || 0);
+      var sign = Number(btn.getAttribute('data-sign')) || 1;
+      if (!custom) return true;
+      if (sign < 0 && !spendHoard(player, custom)) return true;
+      if (sign > 0) gainHoard(player, custom);
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'hoard-add-item') {
+      var roster = rosterOf(player);
+      var itemName = playerDraft(player.id, 'item-name').trim() || playerDraft(player.id, 'item-pick').trim();
+      if (!itemName) return true;
+      var known = gearByName(roster.faction, itemName);
+      var typedCost = playerDraft(player.id, 'item-cost');
+      ensureHoard(roster).items.push({
+        name: itemName,
+        cost: typedCost === '' && known ? known.cost : Math.max(0, Number(typedCost) || 0),
+        slots: known ? known.slots : 0,
+        extras: []
+      });
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'hoard-drop') {
+      ensureHoard(rosterOf(player)).items.splice(Number(btn.getAttribute('data-index')) || 0, 1);
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'clear-recovery') {
+      (rosterOf(player).fighters || []).forEach(function (item) {
+        if (item.availability === 'recovery') item.availability = '';
+      });
+      commitRoster(player);
+      return true;
+    }
+    if (!fighter) return false;
+    if (act === 'xp') {
+      var gain = Number(btn.getAttribute('data-amount')) || 0;
+      addXp(fighter, gain, xpGrantText(gain, btn.getAttribute('data-reason') || ''));
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'xp-down') {
+      if (!removeXp(fighter, Number(btn.getAttribute('data-amount')) || 0, btn.getAttribute('data-reason') || '')) return true;
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'advance') {
+      var choices = advanceChoices(advanceDraft[fighter.id]);
+      var choice = choices[Number(btn.getAttribute('data-choice')) || 0];
+      if (!choice) return true;
+      if (ranksReached(fighter.xp) - advancesTaken(fighter) <= 0) return true;
+      if (!applyAdvance(fighter, choice, draftValue(fighter.id, 'skill'))) return true;
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'injury') {
+      if (!applyInjury(player, fighter, draftValue(fighter.id, 'injury'))) return true;
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'bionics') {
+      var injury = (fighter.injuries || []).find(function (item) { return item.id === btn.getAttribute('data-injury'); });
+      if (!injury || !spendHoard(player, 50)) return true;
+      if (injury.stat && injury.delta) bumpStat(fighter, injury.stat, -injury.delta);
+      fighter.injuries = fighter.injuries.filter(function (item) { return item.id !== injury.id; });
+      addFighterLog(fighter, 'heal', 'Снято ранение «' + injury.name + '» за 50 кр.');
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'medical') {
+      if (fighter.availability !== 'critical' || !spendHoard(player, 30)) return true;
+      var die = rollD6();
+      if (die === 1) {
+        addFighterLog(fighter, 'injury', 'Врач: осложнения, боец умирает.');
+        removeFighter(player, fighter, true);
+      } else if (die <= 3) {
+        applyInjury(player, fighter, 50 + rollD6());
+        fighter.availability = 'recovery';
+        addFighterLog(fighter, 'heal', 'Врач стабилизировал бойца.');
+      } else {
+        fighter.availability = 'recovery';
+        addFighterLog(fighter, 'heal', 'Врач: полное восстановление, In Recovery.');
+      }
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'escape') {
+      fighter.availability = 'recovery';
+      addFighterLog(fighter, 'capture', 'Дерзкий побег, In Recovery.');
+      commitRoster(player);
+      return true;
+    }
+    if (act === 'ransom') {
+      var ransom = rollD6() * 10;
+      var captorId = prompt('Выкуп ' + ransom + ' кр. Кому зачислить? Введите id игрока или оставьте пустым.', '');
+      if (captorId === null || !spendHoard(player, ransom)) return true;
+      var captor = playerById(captorId);
+      if (captor && rosterOf(captor)) gainHoard(captor, ransom);
+      fighter.availability = 'recovery';
+      addFighterLog(fighter, 'capture', 'Выкуп ' + ransom + ' кр., In Recovery.');
+      commitRoster(player);
+      if (captor) saveRosterCopy(captor);
+      return true;
+    }
+    if (act === 'execute' || act === 'kill' || act === 'retire') {
+      var keep = act === 'retire' || act === 'execute' || btn.getAttribute('data-gear') !== '0';
+      var label = act === 'retire' ? 'пенсия' : act === 'execute' ? 'казнь' : 'смерть';
+      if (!confirm('Убрать «' + (fighter.name || 'бойца') + '» (' + label + ')?')) return true;
+      if (keep) takeGear(rosterOf(player), fighter);
+      removeFighter(player, fighter, false);
+      commitRoster(player);
+      return true;
+    }
+    return false;
+  }
+
   function num(el) {
     var n = Number(el.value);
     return isNaN(n) ? 0 : n;
   }
 
   document.querySelector('.arb-main').addEventListener('click', function (e) {
+    if (!e.target.closest('.skill-menu')) closeSkillMenus();
     var btn = e.target.closest('[data-act]');
     if (!btn) return;
     var act = btn.getAttribute('data-act');
+    if (act === 'skill-menu' || act === 'skill-choose') {
+      handleSkillMenu(btn, act);
+      return;
+    }
+    if (handleRosterAct(btn)) {
+      scheduleSave();
+      return;
+    }
     if (act === 'save-campaign') {
       saveCampaign(false);
       return;
@@ -2142,6 +3055,12 @@
       renderActions();
       renderSummary();
     }
+    if (act === 'clear-cycle-events') {
+      if (!cycleHasEvents()) return;
+      if (!confirm('Очистить события цикла ' + state.cycle + '? Ставки этого цикла вернутся к состоянию до боёв.')) return;
+      clearCycleEvents();
+      renderPage(currentPage());
+    }
     if (act === 'view-cycle') {
       state.cycle = Math.max(1, Math.min(cycleTotal(), Number(btn.getAttribute('data-n')) || 1));
       renderPage(currentPage());
@@ -2169,8 +3088,22 @@
       state.liveCycle = state.cycle;
       renderPage(currentPage());
     }
+    if (act === 'next-cycle') {
+      if (state.status === 'finished' || state.liveCycle >= cycleTotal()) return;
+      var next = state.liveCycle + 1;
+      if (!confirm('Сделать текущим ' + cycleTitle(next) + '?')) return;
+      state.liveCycle = next;
+      state.cycle = next;
+      renderPage(currentPage());
+    }
     scheduleSave();
   });
+
+  document.querySelector('.arb-main').addEventListener('toggle', function (e) {
+    var fold = e.target;
+    if (!fold || !fold.getAttribute || !fold.getAttribute('data-fighters-fold')) return;
+    fightersOpen[fold.getAttribute('data-fighters-fold')] = !!fold.open;
+  }, true);
 
   document.querySelector('.arb-main').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.target.id !== 'generate-count') return;
@@ -2186,6 +3119,32 @@
       return;
     }
     if (el.id === 'camp-name') state.name = el.value;
+    if (el.getAttribute('data-draft') === 'item-pick') {
+      var itemRow = el.closest('.arb-item-row');
+      var chosen = el.selectedOptions && el.selectedOptions[0];
+      if (itemRow && chosen && chosen.value) {
+        var nameInput = itemRow.querySelector('[data-draft="item-name"]');
+        var costInput = itemRow.querySelector('[data-draft="item-cost"]');
+        if (nameInput) nameInput.value = chosen.value;
+        if (costInput) costInput.value = chosen.getAttribute('data-cost') || '0';
+      }
+      return;
+    }
+    if (el.getAttribute('data-draft') === 'skill-pick') {
+      var skillRow = el.closest('.arb-skill-row');
+      var pickedSkill = el.selectedOptions && el.selectedOptions[0];
+      if (skillRow && pickedSkill && pickedSkill.value) {
+        var skillInput = skillRow.querySelector('[data-draft="skill"]');
+        if (skillInput) skillInput.value = pickedSkill.value;
+        skillDraft[el.getAttribute('data-fighter')] = pickedSkill.value;
+      }
+      return;
+    }
+    if (el.getAttribute('data-draft') === 'advance-roll') {
+      advanceDraft[el.getAttribute('data-fighter')] = Number(el.value);
+      if (currentPage() === 'fighters') renderFighters();
+      return;
+    }
     if (el.id === 'camp-occupation') setPhaseLength('occupation', num(el));
     if (el.id === 'camp-downtime') setPhaseLength('downtime', num(el));
     if (el.id === 'camp-takeover') setPhaseLength('takeover', num(el));
@@ -2274,6 +3233,9 @@
   document.querySelector('.arb-main').addEventListener('input', function (e) {
     var el = e.target;
     if (el.id === 'camp-name') state.name = el.value;
+    if (el.getAttribute('data-draft') === 'skill') {
+      skillDraft[el.getAttribute('data-fighter')] = el.value;
+    }
     if (el.id === 'name-editor-text' && state.nameEditId) {
       TERRITORY_NAMES[state.nameEditId] = namesFromText(el.value);
       $('name-editor-count').textContent = 'В списке: ' + TERRITORY_NAMES[state.nameEditId].length;

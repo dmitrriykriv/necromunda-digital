@@ -1,4 +1,13 @@
-import { findGear, findType, isWeaponItem, type FactionCatalog } from './catalog';
+import {
+  canonicalSpecialization,
+  findGear,
+  findType,
+  isSpecialist,
+  isWeaponItem,
+  skillsWithSpecialization,
+  type FactionCatalog,
+  type FighterStats,
+} from './catalog';
 
 export type Equipment = {
   name: string;
@@ -7,6 +16,26 @@ export type Equipment = {
   extras?: string[];
 };
 
+export type FighterAvailability = '' | 'recovery' | 'critical' | 'captured';
+
+export type FighterInjury = {
+  id: string;
+  roll: string;
+  name: string;
+  note: string;
+  stat?: string;
+  delta?: number;
+};
+
+export type FighterLogEntry = {
+  id: string;
+  kind: string;
+  text: string;
+};
+
+/** Шаги характеристики: +1 значит лучше (у WS/BS/Sv число на кубике меньше). */
+export type FighterAdjustments = Record<string, number>;
+
 export type Fighter = {
   id: string;
   name: string;
@@ -14,8 +43,18 @@ export type Fighter = {
   subtypes: string[];
   xp: number;
   baseCost: number;
+  specialization: string;
   skills: string[];
   equipment: Equipment[];
+  adjustments?: FighterAdjustments;
+  injuries?: FighterInjury[];
+  availability?: FighterAvailability;
+  log?: FighterLogEntry[];
+};
+
+export type GangHoard = {
+  credits: number;
+  items: Equipment[];
 };
 
 export type Roster = {
@@ -28,6 +67,8 @@ export type Roster = {
   reputation: number;
   stash: number;
   fighters: Fighter[];
+  /** Склад кампании. Лимит сборки остаётся в stash. */
+  hoard?: GangHoard;
   updatedAt: string;
 };
 
@@ -151,6 +192,7 @@ export function emptyFighter(isLeader: boolean): Fighter {
     subtypes: isLeader ? ['Leader'] : ['Ganger'],
     xp: 0,
     baseCost: 0,
+    specialization: '',
     skills: [],
     equipment: [],
   };
@@ -185,6 +227,9 @@ export function snapshotFighter(fighter: Fighter): Fighter {
       ...item,
       extras: item.extras ? [...item.extras] : [],
     })),
+    adjustments: fighter.adjustments ? { ...fighter.adjustments } : undefined,
+    injuries: fighter.injuries?.map((injury) => ({ ...injury })),
+    log: fighter.log?.map((entry) => ({ ...entry })),
   };
 }
 
@@ -203,6 +248,15 @@ export function copyRosterName(name: string): string {
 export function snapshotRoster(roster: Roster): Roster {
   return {
     ...roster,
+    hoard: roster.hoard
+      ? {
+          credits: roster.hoard.credits,
+          items: roster.hoard.items.map((item) => ({
+            ...item,
+            extras: item.extras ? [...item.extras] : [],
+          })),
+        }
+      : undefined,
     fighters: (roster.fighters ?? []).map(snapshotFighter),
   };
 }
@@ -225,6 +279,46 @@ export function uid(prefix = 'f'): string {
 
 export function factionName(id: string): string {
   return FACTIONS.find((item) => item.id === id)?.name ?? '';
+}
+
+export const ADVANCEMENT_RANKS = [13, 37, 85, 133, 229];
+
+const TARGET_STATS = new Set(['WS', 'BS', 'Sv', 'Ld', 'Cl', 'Wil', 'Int']);
+
+export function advancementRanksReached(xp: number): number {
+  const total = Math.max(0, Number(xp) || 0);
+  return ADVANCEMENT_RANKS.filter((rank) => total >= rank).length;
+}
+
+export function hoardCredits(roster: Pick<Roster, 'hoard'>): number {
+  return Math.max(0, Math.round(Number(roster.hoard?.credits) || 0));
+}
+
+/** Богатство кампании: рейтинг моделей плюс свободные кредиты склада. */
+export function campaignWealth(roster: Pick<Roster, 'fighters' | 'hoard'>): number {
+  return gangRating(roster) + hoardCredits(roster);
+}
+
+export function applyStatAdjustments(
+  stats: FighterStats,
+  adjustments?: FighterAdjustments,
+): FighterStats {
+  if (!adjustments) return stats;
+  return {
+    keys: stats.keys,
+    values: stats.values.map((value, index) =>
+      shiftStat(stats.keys[index], value, Number(adjustments[stats.keys[index]]) || 0),
+    ),
+  };
+}
+
+function shiftStat(key: string, value: string, delta: number): string {
+  if (!delta) return value;
+  const match = /^(\d+)/.exec(value);
+  if (!match) return value;
+  const current = Number(match[1]);
+  const next = TARGET_STATS.has(key) ? current - delta : current + delta;
+  return `${Math.max(1, next)}${value.slice(match[1].length)}`;
 }
 
 export function fighterCost(fighter: Fighter): number {
@@ -331,6 +425,10 @@ export function rosterWarnings(
   for (const fighter of fighters) {
     const warning = weaponSlotWarning(fighter, catalog);
     if (warning) messages.push(warning);
+    if (isSpecialist(fighter.subtypes) && !fighter.specialization) {
+      const label = fighter.name || fighter.type || 'Боец';
+      messages.push(`${label}: выберите специализацию.`);
+    }
   }
 
   return messages;
@@ -394,22 +492,96 @@ function weaponUnitsWord(count: number) {
   return 'единиц';
 }
 
+const STAT_KEYS = ['M', 'WS', 'BS', 'S', 'T', 'W', 'I', 'A', 'Sv', 'Ld', 'Cl', 'Wil', 'Int'];
+const AVAILABILITY = new Set<FighterAvailability>(['', 'recovery', 'critical', 'captured']);
+
+function normalizeAdjustments(raw: FighterAdjustments | undefined): FighterAdjustments {
+  const adjustments: FighterAdjustments = {};
+  if (!raw || typeof raw !== 'object') return adjustments;
+  for (const key of STAT_KEYS) {
+    const delta = Math.round(Number(raw[key]));
+    if (delta) adjustments[key] = delta;
+  }
+  return adjustments;
+}
+
+function normalizeInjuries(raw: FighterInjury[] | undefined): FighterInjury[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((injury) => ({
+      id: String(injury?.id || uid('j')),
+      roll: String(injury?.roll || ''),
+      name: String(injury?.name || ''),
+      note: String(injury?.note || ''),
+      stat: injury?.stat && STAT_KEYS.includes(injury.stat) ? injury.stat : undefined,
+      delta: injury?.delta ? Math.round(Number(injury.delta)) : undefined,
+    }))
+    .filter((injury) => injury.name);
+}
+
+function normalizeLog(raw: FighterLogEntry[] | undefined): FighterLogEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((entry) => ({
+      id: String(entry?.id || uid('j')),
+      kind: String(entry?.kind || ''),
+      text: String(entry?.text || ''),
+    }))
+    .filter((entry) => entry.text);
+}
+
+function normalizeGearList(raw: Equipment[] | undefined): Equipment[] {
+  return (raw ?? []).map((item) => ({
+    name: item.name || '',
+    cost: Number(item.cost) || 0,
+    slots: Number(item.slots) || 0,
+    extras: item.extras ?? [],
+  }));
+}
+
+function normalizeHoard(raw: GangHoard | undefined): GangHoard | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  return {
+    credits: Math.max(0, Math.round(Number(raw.credits) || 0)),
+    items: normalizeGearList(raw.items),
+  };
+}
+
 export function normalizeRoster(data: Partial<Roster>): Roster {
   const roster = { ...emptyRoster(), ...data };
   roster.author = String(roster.author ?? '').trim();
-  roster.fighters = (roster.fighters ?? []).map((fighter) => ({
-    ...emptyFighter(false),
-    ...fighter,
-    id: fighter.id || uid(),
-    subtypes: fighter.subtypes ?? [],
-    skills: fighter.skills ?? [],
-    equipment: (fighter.equipment ?? []).map((item) => ({
-      name: item.name || '',
-      cost: Number(item.cost) || 0,
-      slots: Number(item.slots) || 0,
-      extras: item.extras ?? [],
-    })),
-  }));
+  roster.fighters = (roster.fighters ?? []).map((fighter) => {
+    const subtypes = fighter.subtypes ?? [];
+    const previousSpec = fighter.specialization ?? '';
+    const specialization = canonicalSpecialization(fighter.type, subtypes, previousSpec);
+    const adjustments = normalizeAdjustments(fighter.adjustments);
+    const injuries = normalizeInjuries(fighter.injuries);
+    const log = normalizeLog(fighter.log);
+    const availability = AVAILABILITY.has(fighter.availability as FighterAvailability)
+      ? fighter.availability
+      : '';
+    const next: Fighter = {
+      ...emptyFighter(false),
+      ...fighter,
+      id: fighter.id || uid(),
+      subtypes,
+      specialization,
+      skills: skillsWithSpecialization(fighter.skills ?? [], previousSpec, specialization),
+      equipment: normalizeGearList(fighter.equipment),
+    };
+    if (Object.keys(adjustments).length) next.adjustments = adjustments;
+    else delete next.adjustments;
+    if (injuries.length) next.injuries = injuries;
+    else delete next.injuries;
+    if (log.length) next.log = log;
+    else delete next.log;
+    if (availability) next.availability = availability;
+    else delete next.availability;
+    return next;
+  });
+  const hoard = normalizeHoard(data.hoard);
+  if (hoard) roster.hoard = hoard;
+  else delete roster.hoard;
   return roster;
 }
 
@@ -448,6 +620,7 @@ export function rosterFingerprint(roster: Roster): string {
     notes: roster.notes,
     reputation: roster.reputation,
     stash: roster.stash,
+    hoard: roster.hoard,
     fighters: roster.fighters,
   });
 }

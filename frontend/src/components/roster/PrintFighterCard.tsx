@@ -12,7 +12,7 @@ import {
   type FactionCatalog,
   type WeaponProfile,
 } from '@shared/catalog';
-import { fighterCost, type Equipment, type Fighter, type Roster } from '@shared/roster';
+import { applyStatAdjustments, fighterCost, type Equipment, type Fighter, type Roster } from '@shared/roster';
 import { FighterStatsTable } from '@/components/roster/FighterStatsTable';
 import { WeaponProfileTable } from '@/components/roster/WeaponProfileTable';
 
@@ -39,7 +39,7 @@ export function PrintFighterCard({
     return { item, def, extras, profiles };
   });
   const traits = uniqueTraits(allProfiles);
-  const stats = type?.stats;
+  const stats = type?.stats ? applyStatAdjustments(type.stats, fighter.adjustments) : undefined;
   const specialRules = typeSpecialRules(type);
   const weaponBlocks = gearBlocks.filter(({ def, item }) => isWeaponItem(def, item));
   const wargearBlocks = gearBlocks.filter(({ def, item }) => !isWeaponItem(def, item));
@@ -54,7 +54,9 @@ export function PrintFighterCard({
           </p>
           <h2 className="print-name">{fighter.name || 'Боец'}</h2>
           <p className="print-meta">
-            {[fighter.type, fighter.subtypes.join(', ')].filter(Boolean).join(' · ')}
+            {[fighter.type, fighter.subtypes.join(', '), fighter.specialization]
+              .filter(Boolean)
+              .join(' · ')}
             {fighter.xp ? ` · XP ${fighter.xp}` : ''}
           </p>
         </div>
@@ -65,7 +67,22 @@ export function PrintFighterCard({
       </header>
 
       {stats ? (
-        <FighterStatsTable stats={stats} variant="print" />
+        <>
+          <FighterStatsTable stats={stats} variant="print" />
+          {fighter.injuries && fighter.injuries.length > 0 ? (
+            <section className="print-section">
+              <h3>Ранения</h3>
+              <ul className="print-rules">
+                {fighter.injuries.map((injury) => (
+                  <li key={injury.id}>
+                    {injury.roll} {injury.name}
+                    {injury.note ? ` — ${injury.note}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
       ) : fighter.type ? (
         <p className="print-empty">Профиль характеристик для этого типа не найден в каталоге.</p>
       ) : null}

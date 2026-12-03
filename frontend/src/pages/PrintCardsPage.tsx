@@ -64,6 +64,9 @@ export function PrintCardsPage() {
               <Button type="button" variant="outline" asChild>
                 <Link to="/print/small">Маленькие карточки</Link>
               </Button>
+              <Button type="button" variant="outline" asChild>
+                <Link to="/print/blank">Пустые карточки</Link>
+              </Button>
               <Button
                 type="button"
                 onClick={() => printCards(true)}

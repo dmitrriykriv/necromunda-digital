@@ -5,6 +5,7 @@ import {
   findSkill,
   fighterPatchForType,
   gearPreviewText,
+  specializationsFor,
   innateSkillsFromRules,
   isWeaponDef,
   orderedSkillSets,
@@ -26,6 +27,10 @@ import {
   creditsRemaining,
   fighterCost,
   gangRating,
+  advancementRanksReached,
+  applyStatAdjustments,
+  campaignWealth,
+  hoardCredits,
   moveFighterInList,
   normalizeRoster,
   rosterWarnings,
@@ -48,6 +53,7 @@ const sample = normalizeRoster({
       subtypes: ['Leader', 'Pious'],
       xp: 61,
       baseCost: 115,
+      specialization: '',
       skills: ['Inspiring'],
       equipment: [
         { name: 'flamer', cost: 85, slots: 2 },
@@ -261,6 +267,30 @@ describe('roster math', () => {
 
   it('rates a gang', () => {
     expect(gangRating(sample)).toBe(315);
+  });
+
+  it('keeps campaign hoard apart from the list-building cap', () => {
+    const roster = normalizeRoster({
+      ...sample,
+      stash: 1000,
+      hoard: { credits: 40, items: [{ name: 'Stub gun', cost: 5, slots: 1 }] },
+      fighters: [{
+        ...sample.fighters[0],
+        xp: 40,
+        adjustments: { BS: -1, M: 1 },
+        injuries: [{ id: 'j1', roll: '51', name: 'Травма глаза', note: '', stat: 'BS', delta: -1 }],
+        availability: 'recovery',
+      }],
+    });
+    expect(hoardCredits(roster)).toBe(40);
+    expect(campaignWealth(roster)).toBe(gangRating(roster) + 40);
+    expect(advancementRanksReached(40)).toBe(2);
+    expect(applyStatAdjustments(
+      { keys: ['BS', 'M'], values: ['3+', '5"'] },
+      roster.fighters[0].adjustments,
+    )).toEqual({ keys: ['BS', 'M'], values: ['4+', '6"'] });
+    expect(roster.fighters[0].availability).toBe('recovery');
+    expect(roster.fighters[0].injuries?.[0].name).toBe('Травма глаза');
   });
 
   it('treats stash as a soft credit cap', () => {
@@ -544,9 +574,146 @@ describe('print catalog helpers', () => {
     ).toMatchObject({
       subtypes: ['Ganger', 'Specialist'],
       skills: ['Inspiring'],
+      specialization: '',
       baseCost: 45,
       xp: 13,
     });
+  });
+
+  it('grants a specialization skill and limits the Enforcer Subjugator', () => {
+    expect(specializationsFor('Orlock Gunner').map((item) => item.id)).toEqual([
+      'Heavy',
+      'Gunner',
+      'Gunslinger',
+      'Scout',
+      'Sniper',
+      'Brawler',
+      'Medic',
+      'Tech',
+    ]);
+    expect(specializationsFor('Enforcer Subjugator Patrol Officer').map((item) => item.id)).toEqual([
+      'Gunner',
+      'Brawler',
+      'Medic',
+    ]);
+
+    const catalog: FactionCatalog = {
+      id: 'palanite-enforcer',
+      name: 'Паланитские энфорсеры',
+      subtypes: ['Ganger', 'Specialist', 'Leader'],
+      equipment: [],
+      types: [
+        {
+          id: 'officer',
+          name: 'Enforcer Patrol Officer',
+          category: 'Fighter',
+          subtypes: ['Ganger', 'Specialist'],
+          baseCost: 40,
+          xp: 13,
+        },
+        {
+          id: 'subjugator',
+          name: 'Enforcer Subjugator Patrol Officer',
+          category: 'Fighter',
+          subtypes: ['Ganger', 'Specialist'],
+          baseCost: 60,
+          xp: 13,
+        },
+        {
+          id: 'sergeant',
+          name: 'Enforcer Sergeant',
+          category: 'Fighter',
+          subtypes: ['Champion'],
+          baseCost: 80,
+          xp: 37,
+          skills: ['Clamber'],
+        },
+      ],
+    };
+
+    expect(
+      fighterPatchForType(catalog, 'Enforcer Subjugator Patrol Officer', {
+        type: 'Enforcer Patrol Officer',
+        subtypes: ['Ganger', 'Specialist'],
+        skills: ['Bulging Biceps', 'Inspiring'],
+        specialization: 'Heavy',
+        baseCost: 40,
+        xp: 13,
+      }),
+    ).toMatchObject({
+      specialization: '',
+      skills: ['Inspiring'],
+    });
+
+    expect(
+      fighterPatchForType(catalog, 'Enforcer Subjugator Patrol Officer', {
+        type: 'Enforcer Patrol Officer',
+        subtypes: ['Ganger', 'Specialist'],
+        skills: ['Hip-shooting'],
+        specialization: 'Gunner',
+        baseCost: 40,
+        xp: 13,
+      }),
+    ).toMatchObject({
+      specialization: 'Gunner',
+      skills: ['Hip-shooting'],
+    });
+
+    expect(
+      fighterPatchForType(catalog, 'Enforcer Sergeant', {
+        type: 'Enforcer Patrol Officer',
+        subtypes: ['Ganger', 'Specialist'],
+        skills: ['Clamber'],
+        specialization: 'Scout',
+        baseCost: 40,
+        xp: 13,
+      }),
+    ).toMatchObject({
+      subtypes: ['Champion'],
+      specialization: '',
+      skills: ['Clamber'],
+    });
+
+    const saved = normalizeRoster({
+      fighters: [
+        {
+          id: 'sub',
+          name: 'Крут',
+          type: 'Enforcer Subjugator Patrol Officer',
+          subtypes: ['Ganger', 'Specialist'],
+          xp: 13,
+          baseCost: 60,
+          specialization: 'Medic',
+          skills: [],
+          equipment: [],
+        },
+        {
+          id: 'bad',
+          name: 'Чужой',
+          type: 'Enforcer Subjugator Patrol Officer',
+          subtypes: ['Ganger', 'Specialist'],
+          xp: 13,
+          baseCost: 60,
+          specialization: 'Sniper',
+          skills: ['Precision Shot', 'Dodge'],
+          equipment: [],
+        },
+      ],
+    });
+    expect(saved.fighters[0]).toMatchObject({
+      specialization: 'Medic',
+      skills: ['Medicate'],
+    });
+    expect(saved.fighters[1]).toMatchObject({
+      specialization: '',
+      skills: ['Dodge'],
+    });
+    expect(
+      rosterWarnings({ fighters: saved.fighters }).some((msg) => msg.includes('Чужой')),
+    ).toBe(true);
+    expect(
+      rosterWarnings({ fighters: saved.fighters }).some((msg) => msg.includes('Крут')),
+    ).toBe(false);
   });
 
   it('reads built-in skills from a live Malstrain catalog card', async () => {
