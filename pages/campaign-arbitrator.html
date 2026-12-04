@@ -2310,6 +2310,25 @@
     return (fighter.log || []).filter(function (entry) { return entry.kind === 'advance'; }).length;
   }
 
+  function fighterType(player, fighter) {
+    var roster = rosterOf(player);
+    var faction = roster && roster.faction;
+    if (!faction || !factionTypes[faction]) return null;
+    var types = factionTypes[faction];
+    for (var i = 0; i < types.length; i++) {
+      if (types[i].name === fighter.type) return types[i];
+    }
+    return undefined;
+  }
+
+  function pendingAdvances(player, fighter) {
+    var type = fighterType(player, fighter);
+    if (type === null) return 0;
+    var start = type ? Number(type.xp) || 0 : 0;
+    var earned = ranksReached(fighter.xp) - ranksReached(start);
+    return Math.max(0, earned - advancesTaken(fighter));
+  }
+
   function choicesExact(gate) {
     if (gate === 2) return [
       { label: '+1 Ld', stat: 'Ld', cost: 5 },
@@ -2475,7 +2494,8 @@
           return {
             name: type.name || '',
             skillAccess: type.skillAccess || null,
-            skillAccessByArchetype: type.skillAccessByArchetype || null
+            skillAccessByArchetype: type.skillAccessByArchetype || null,
+            xp: Number(type.xp) || 0
           };
         }).filter(function (type) { return type.name; });
       })
@@ -2693,7 +2713,7 @@
         fighterCount + '</span></summary><div class="fold-body">';
       (roster.fighters || []).forEach(function (fighter) {
         ensureFighterRecord(fighter);
-        var pending = ranksReached(fighter.xp) - advancesTaken(fighter);
+        var pending = pendingAdvances(player, fighter);
         html += '<article class="arb-fighter" data-fighter-box="' + fighter.id + '"><h4>' + esc(fighterLabel(fighter)) +
           ' · XP ' + (Number(fighter.xp) || 0) + ' · ' + esc(availabilityText(fighter.availability)) + '</h4>';
         if ((fighter.injuries || []).length) {
@@ -2863,7 +2883,7 @@
       var choices = advanceChoices(advanceDraft[fighter.id]);
       var choice = choices[Number(btn.getAttribute('data-choice')) || 0];
       if (!choice) return true;
-      if (ranksReached(fighter.xp) - advancesTaken(fighter) <= 0) return true;
+      if (pendingAdvances(player, fighter) <= 0) return true;
       if (!applyAdvance(fighter, choice, draftValue(fighter.id, 'skill'))) return true;
       commitRoster(player);
       return true;
