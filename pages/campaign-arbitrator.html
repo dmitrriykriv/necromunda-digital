@@ -1591,7 +1591,8 @@
       (state.cycle === state.liveCycle ? '' : ' · просмотр') + '</p>';
     state.players.forEach(function (p) {
       var list = actionsFor(p.id);
-      html += '<div class="mh-panel arb-player"><h3>' + esc(playerLabel(p)) + '</h3>';
+      html += '<div class="mh-panel arb-player"><div class="arb-player-head"><h3>' + esc(playerLabel(p)) +
+        '</h3>' + playerSaveButton(p) + '</div>';
       if (!list.length) html += '<p class="arb-empty">Заявок нет.</p>';
       list.forEach(function (item) {
         html += '<div class="arb-actions-row">' +
@@ -2321,7 +2322,7 @@
 
   var rosterSaveChain = Promise.resolve();
 
-  function saveRosterCopy(player) {
+  function saveRosterCopy(player, silent) {
     var job = function () {
       var roster = rosterOf(player);
       if (!state.id || !player.rosterFile || !roster) {
@@ -2338,7 +2339,7 @@
         return res.json().then(function (body) { return { ok: res.ok, body: body }; });
       }).then(function (result) {
         if (!result.ok) setSaveNote((result.body && result.body.error) || 'Не удалось записать ростер кампании.');
-        else setSaveNote('Ростер кампании обновлён. Остаток склада ' + ensureHoard(roster).credits + ' кр.');
+        else if (!silent) setSaveNote('Ростер кампании обновлён. Остаток склада ' + ensureHoard(roster).credits + ' кр.');
         return result;
       }).catch(function () {
         setSaveNote('Сервер недоступен.');
@@ -2347,6 +2348,64 @@
     };
     rosterSaveChain = rosterSaveChain.then(job, job);
     return rosterSaveChain;
+  }
+
+  function savePlayer(player) {
+    if (!player) return;
+    if (!state.id) {
+      setSaveNote('Сначала сохраните кампанию.');
+      return;
+    }
+    if (state.status === 'finished') {
+      setSaveNote('Кампания завершена.');
+      return;
+    }
+    syncPlayerEconomy(player);
+    var cycles = Object.keys(state.actions).map(function (key) {
+      return {
+        cycle: Number(key),
+        actions: ((state.actions[key] || {})[player.id] || []).map(function (item) {
+          return {
+            id: item.id,
+            playerId: player.id,
+            fighter: item.fighter || '',
+            action: item.action || '',
+            stash: Number(item.stash) || 0,
+            tactic: item.tactic || ''
+          };
+        })
+      };
+    }).filter(function (entry) { return entry.cycle; });
+    var hadRoster = !!rosterOf(player);
+    var rosterOk = true;
+    var rosterJob = hadRoster ? saveRosterCopy(player, true) : Promise.resolve(null);
+    rosterJob.then(function (result) {
+      if (hadRoster && (!result || result.ok === false)) rosterOk = false;
+      return fetch('/api/campaigns/' + encodeURIComponent(state.id) + '/players/' + encodeURIComponent(player.id), {
+        method: 'PUT',
+        headers: jsonHeaders(),
+        body: JSON.stringify({ rating: player.rating, wealth: player.wealth, cycles: cycles })
+      });
+    }).then(function (res) {
+      return res.json().then(function (body) { return { ok: res.ok, body: body }; });
+    }).then(function (result) {
+      if (!result.ok) {
+        setSaveNote((result.body && result.body.error) || 'Не удалось сохранить заявки.');
+        return;
+      }
+      if (!rosterOk) {
+        setSaveNote('Заявки «' + playerLabel(player) + '» записаны, ростер сохранить не удалось.');
+        return;
+      }
+      setSaveNote('Сохранено для «' + playerLabel(player) + '». Остальные игроки не изменены.');
+    }).catch(function () {
+      setSaveNote('Сервер недоступен.');
+    });
+  }
+
+  function playerSaveButton(player) {
+    return '<button type="button" class="mh-btn mh-btn-primary" data-act="save-player" data-player="' +
+      player.id + '">Сохранить</button>';
   }
 
   function spendHoard(player, amount) {
@@ -2977,7 +3036,8 @@
     }
     var html = '';
     state.players.forEach(function (player) {
-      html += '<div class="mh-panel arb-player"><h3>' + esc(playerLabel(player)) + '</h3>';
+      html += '<div class="mh-panel arb-player"><div class="arb-player-head"><h3>' + esc(playerLabel(player)) +
+        '</h3>' + playerSaveButton(player) + '</div>';
       var roster = rosterOf(player);
       if (!player.rosterFile) {
         html += '<p class="arb-empty">Нет копии ростера. Выберите общий ростер на вкладке игроков.</p></div>';
@@ -3288,9 +3348,7 @@
         fighterPanel.hidden = !fighterOpening;
         return;
       }
-      if (commitActionField(btn.getAttribute('data-action-player'), btn.getAttribute('data-action-id'), 'fighter', btn.getAttribute('data-value') || '')) {
-        scheduleSave();
-      }
+      commitActionField(btn.getAttribute('data-action-player'), btn.getAttribute('data-action-id'), 'fighter', btn.getAttribute('data-value') || '');
       closeSkillMenus();
       return;
     }
@@ -3303,16 +3361,15 @@
         panel.hidden = !opening;
         return;
       }
-      if (commitActionField(btn.getAttribute('data-action-player'), btn.getAttribute('data-action-id'), 'action', btn.getAttribute('data-value') || '')) {
-        scheduleSave();
-      }
+      commitActionField(btn.getAttribute('data-action-player'), btn.getAttribute('data-action-id'), 'action', btn.getAttribute('data-value') || '');
       closeSkillMenus();
       return;
     }
-    if (handleRosterAct(btn)) {
-      scheduleSave();
+    if (act === 'save-player') {
+      savePlayer(playerById(btn.getAttribute('data-player')));
       return;
     }
+    if (handleRosterAct(btn)) return;
     if (act === 'save-campaign') {
       saveCampaign(false);
       return;
@@ -3481,6 +3538,7 @@
       openMission(btn.getAttribute('data-kind'), btn.getAttribute('data-id'));
       return;
     }
+    if (act === 'add-action' || act === 'remove-action' || btn.getAttribute('data-player') || btn.getAttribute('data-action-player')) return;
     scheduleSave();
   });
 
@@ -3641,7 +3699,7 @@
         if (reverted) el.value = reverted[actionField] || '';
       }
     }
-    scheduleSave();
+    if (!el.getAttribute('data-action-player')) scheduleSave();
   });
 
   document.querySelector('.arb-main').addEventListener('input', function (e) {
@@ -3705,6 +3763,7 @@
         syncWorkStash(playerById(actPlayer), item);
       }
     }
+    if (el.getAttribute('data-action-player') || el.getAttribute('data-draft') || el.getAttribute('data-fighter')) return;
     scheduleSave();
   });
 

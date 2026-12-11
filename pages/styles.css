@@ -2124,10 +2124,19 @@ ul.rule-list li.sub {
     margin-bottom: 16px;
 }
 
+.arb-player-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+
+.arb-player-head h3,
 .arb-player h3 {
     font-size: 1rem;
     color: var(--accent-soft);
-    margin: 0 0 12px;
+    margin: 0;
 }
 
 .arb-player details.fold {

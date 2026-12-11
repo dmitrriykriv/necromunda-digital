@@ -10,6 +10,7 @@ import {
   publishRoster,
   readDocument,
   saveCampaign,
+  savePlayerSlice,
 } from '../services/campaignFiles.ts';
 
 export function campaignRouter(root: string, libraryDir: string): Router {
@@ -83,6 +84,15 @@ export function campaignRouter(root: string, libraryDir: string): Router {
       return;
     }
     res.json({ ok: true, ...published });
+  });
+
+  router.put('/:id/players/:playerId', async (req, res) => {
+    const doc = await savePlayerSlice(root, req.params.id, req.params.playerId, req.body ?? {});
+    if (!doc) {
+      res.status(404).json({ error: 'Игрок или кампания не найдены' });
+      return;
+    }
+    res.json({ ok: true, document: doc });
   });
 
   router.post('/:id/players/:playerId/roster', async (req, res) => {

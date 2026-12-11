@@ -403,6 +403,15 @@ async function writeCycles(dir: string, cycles: CampaignCycle[]): Promise<void> 
   }
 }
 
+const campaignWrite = new Map<string, Promise<void>>();
+
+function enqueueCampaign<T>(id: string, job: () => Promise<T>): Promise<T> {
+  const previous = campaignWrite.get(id) ?? Promise.resolve();
+  const run = previous.then(job, job);
+  campaignWrite.set(id, run.then(() => undefined, () => undefined));
+  return run;
+}
+
 export async function writeDocument(root: string, doc: CampaignDocument): Promise<void> {
   const dir = campaignDir(root, doc.campaign.id);
   await mkdir(dir, { recursive: true });
@@ -499,12 +508,49 @@ export async function createCampaign(root: string, raw: Partial<CampaignDocument
 }
 
 export async function saveCampaign(root: string, id: string, raw: Partial<CampaignDocument>): Promise<CampaignDocument | null> {
-  const existing = await readDocument(root, id);
-  if (!existing) return null;
-  const doc = normalizeDocument(raw, id);
-  if (existing.campaign.status === 'finished') doc.campaign.status = 'finished';
-  await writeDocument(root, doc);
-  return doc;
+  return enqueueCampaign(id, async () => {
+    const existing = await readDocument(root, id);
+    if (!existing) return null;
+    const doc = normalizeDocument(raw, id);
+    if (existing.campaign.status === 'finished') doc.campaign.status = 'finished';
+    await writeDocument(root, doc);
+    return doc;
+  });
+}
+
+/** Записывает рейтинг и заявки одного игрока, не трогая остальных. */
+export async function savePlayerSlice(
+  root: string,
+  campaignId: string,
+  playerId: string,
+  raw: { rating?: number; wealth?: number; cycles?: { cycle?: number; actions?: Partial<CampaignCycleAction>[] }[] },
+): Promise<CampaignDocument | null> {
+  if (!isSafeId(playerId)) return null;
+  return enqueueCampaign(campaignId, async () => {
+    const doc = await readDocument(root, campaignId);
+    if (!doc) return null;
+    const player = doc.players.find((item) => item.id === playerId);
+    if (!player) return null;
+    if (raw.rating != null) player.rating = whole(raw.rating, 0, 1_000_000, player.rating);
+    if (raw.wealth != null) player.wealth = whole(raw.wealth, 0, 1_000_000, player.wealth);
+    for (const entry of raw.cycles ?? []) {
+      const cycleNo = whole(entry?.cycle, 1, 99, 0);
+      if (!cycleNo) continue;
+      let cycle = doc.cycles.find((item) => item.cycle === cycleNo);
+      if (!cycle) {
+        cycle = { cycle: cycleNo, events: [], actions: [], battles: [] };
+        doc.cycles.push(cycle);
+      }
+      const actions = (entry.actions ?? [])
+        .map((item) => normalizeAction({ ...item, playerId }))
+        .filter((item): item is CampaignCycleAction => !!item);
+      cycle.actions = cycle.actions.filter((item) => item.playerId !== playerId).concat(actions);
+    }
+    doc.cycles.sort((a, b) => a.cycle - b.cycle);
+    doc.campaign.updatedAt = today();
+    await writeDocument(root, doc);
+    return doc;
+  });
 }
 
 export async function finishCampaign(root: string, id: string): Promise<CampaignDocument | null> {
