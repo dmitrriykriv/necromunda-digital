@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FactionCatalog } from '@shared/catalog';
 import type { CampaignIndex } from '@shared/campaign';
 import type { Roster, RosterIndex } from '@shared/roster';
-import { factionCatalogUrl } from '@/lib/paths';
+import { factionCatalogUrl, tradingPostUrl } from '@/lib/paths';
+import { tradingPostGear, type TradingPostEntry } from '@/lib/tradingPost';
 import { api } from './client';
 
 export function rosterBase(campaignId = '') {
@@ -87,6 +88,19 @@ export function useApiHealth() {
       return data;
     },
     retry: false,
+  });
+}
+
+export function useTradingPost() {
+  return useQuery({
+    queryKey: ['trading-post'],
+    queryFn: async () => {
+      const res = await fetch(tradingPostUrl());
+      if (!res.ok) throw new Error('Список Trading Post не найден');
+      const data = (await res.json()) as TradingPostEntry[];
+      return data.map(tradingPostGear);
+    },
+    staleTime: Infinity,
   });
 }
 

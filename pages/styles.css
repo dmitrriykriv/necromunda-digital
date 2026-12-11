@@ -2161,6 +2161,22 @@ ul.rule-list li.sub {
     cursor: pointer;
 }
 
+.action-menu .skill-menu-btn {
+    width: 100%;
+}
+
+.arb-tip {
+    cursor: help;
+}
+
+strong.arb-tip {
+    border-bottom: 1px dotted var(--text-faint);
+}
+
+.skill-menu-item.arb-tip {
+    cursor: help;
+}
+
 .skill-menu-panel {
     position: absolute;
     z-index: 40;
@@ -2295,6 +2311,20 @@ ul.rule-list li.sub {
 
 .arb-actions-row > .arb-muted {
     grid-column: 1 / -1;
+}
+
+.arb-actions-row > .mh-select,
+.arb-actions-row > .mh-input,
+.arb-actions-row > .action-menu,
+.arb-actions-row > .fighter-menu {
+    min-width: 0;
+    width: 100%;
+}
+
+.action-menu .skill-menu-btn,
+.fighter-menu .skill-menu-btn {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .arb-xp-row {

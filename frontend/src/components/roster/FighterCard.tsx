@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronDown, ChevronUp, Copy, GripVertical } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Copy, GripVertical } from 'lucide-react';
 import {
   allSkillNames,
   canonicalSpecialization,
@@ -34,7 +34,8 @@ import { KeywordText } from '@/components/roster/KeywordText';
 import { FighterStatsTable } from '@/components/roster/FighterStatsTable';
 import { WeaponProfileTable } from '@/components/roster/WeaponProfileTable';
 import { applyStatAdjustments, fighterCost, weaponSlotMax, weaponSlotOverMessage, weaponSlotsUsed, type Equipment, type Fighter } from '@shared/roster';
-import { useFactionCatalog } from '@/api/hooks';
+import type { EquipmentDef } from '@shared/catalog';
+import { useFactionCatalog, useTradingPost } from '@/api/hooks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -72,6 +73,70 @@ function availabilityLabel(value: string) {
   return value;
 }
 
+function CampaignGearBar({
+  fighterId,
+  gear,
+  loading,
+}: {
+  fighterId: string;
+  gear: EquipmentDef[];
+  loading: boolean;
+}) {
+  const hoard = useRosterStore((state) => state.roster.hoard);
+  const addGearItem = useRosterStore((state) => state.addGearItem);
+  const takeHoardItem = useRosterStore((state) => state.takeHoardItem);
+  const stash = hoard?.items ?? [];
+  const groups = new Map<string, EquipmentDef[]>();
+  for (const item of gear) {
+    const label = item.category === 'EQUIPMENT' ? `Снаряжение · ${item.list}` : `Оружие · ${item.category}`;
+    const bucket = groups.get(label) ?? [];
+    bucket.push(item);
+    groups.set(label, bucket);
+  }
+
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <DescribedSelect
+        value=""
+        disabled={loading || gear.length === 0}
+        placeholder={loading ? 'Загрузка Trading Post…' : 'добавить из TP'}
+        onChange={(name) => {
+          const item = gear.find((entry) => entry.name === name);
+          if (!item) return;
+          addGearItem(fighterId, { name: item.name, cost: item.cost, slots: item.slots });
+        }}
+        groups={[...groups.entries()].map(([label, items]) => ({
+          label,
+          options: items.map((item) => ({
+            value: item.name,
+            label: `${item.name} · ${item.cost} cr${item.slots ? ` · ${item.slots}` : ''}`,
+            description: gearPreviewText(item),
+          })),
+        }))}
+      />
+      <DescribedSelect
+        value=""
+        disabled={stash.length === 0}
+        placeholder={stash.length ? 'добавить из stash' : 'в запасе пусто'}
+        onChange={(value) => {
+          const index = Number(value);
+          if (!Number.isInteger(index)) return;
+          takeHoardItem(fighterId, index);
+        }}
+        groups={[
+          {
+            label: 'Запас',
+            options: stash.map((item, index) => ({
+              value: String(index),
+              label: `${item.name || 'Предмет'} · ${item.cost} cr`,
+            })),
+          },
+        ]}
+      />
+    </div>
+  );
+}
+
 export function FighterCard({
   fighter,
   open,
@@ -102,12 +167,16 @@ export function FighterCard({
   const faction = useRosterStore((state) => state.roster.faction);
   const catalogQuery = useFactionCatalog(faction);
   const catalog = catalogQuery.data;
+  const campaignId = useRosterStore((state) => state.campaignId);
+  const tradingPost = useTradingPost();
+  const extraGear = campaignId ? tradingPost.data : undefined;
   const updateFighter = useRosterStore((state) => state.updateFighter);
   const removeFighter = useRosterStore((state) => state.removeFighter);
   const addGear = useRosterStore((state) => state.addGear);
   const copyFighter = useRosterStore((state) => state.copyFighter);
   const updateGear = useRosterStore((state) => state.updateGear);
   const removeGear = useRosterStore((state) => state.removeGear);
+  const stashGear = useRosterStore((state) => state.stashGear);
 
   const typeNames = catalog?.types.map((item) => item.name) ?? [];
   const typeOptions =
@@ -529,10 +598,12 @@ export function FighterCard({
                   index={index}
                   item={item}
                   catalog={catalog}
+                  extraGear={extraGear}
                   hasFaction={Boolean(faction)}
                   loading={catalogQuery.isLoading}
                   onChange={updateGear}
                   onRemove={removeGear}
+                  onStash={campaignId ? stashGear : undefined}
                 />
               ) : null,
             )}
@@ -569,10 +640,12 @@ export function FighterCard({
                   index={index}
                   item={item}
                   catalog={catalog}
+                  extraGear={extraGear}
                   hasFaction={Boolean(faction)}
                   loading={catalogQuery.isLoading}
                   onChange={updateGear}
                   onRemove={removeGear}
+                  onStash={campaignId ? stashGear : undefined}
                 />
               ),
             )}
@@ -589,6 +662,8 @@ export function FighterCard({
             + предмет
           </Button>
         </div>
+
+        {campaignId ? <CampaignGearBar fighterId={fighter.id} gear={extraGear ?? []} loading={tradingPost.isLoading} /> : null}
 
         <div className="flex flex-wrap gap-2">
           <Button
@@ -630,26 +705,30 @@ function GearRow({
   index,
   item,
   catalog,
+  extraGear,
   hasFaction,
   loading,
   onChange,
   onRemove,
+  onStash,
 }: {
   kind: 'weapon' | 'wargear';
   fighterId: string;
   index: number;
   item: Equipment;
   catalog: FactionCatalog | undefined;
+  extraGear?: EquipmentDef[];
   hasFaction: boolean;
   loading: boolean;
   onChange: (fighterId: string, index: number, patch: Partial<Equipment>) => void;
   onRemove: (fighterId: string, index: number) => void;
+  onStash?: (fighterId: string, index: number) => void;
 }) {
   const groups = equipmentGroups(catalog, kind);
   const names = catalog?.equipment.map((entry) => entry.name) ?? [];
   const hasList = names.length > 0;
   const extra = item.name && !names.includes(item.name) ? item.name : '';
-  const def = findGear(catalog, item.name);
+  const def = findGear(catalog, item.name) ?? extraGear?.find((entry) => entry.name === item.name);
   const extras = item.extras ?? [];
   const profiles = visibleProfiles(def, extras);
   const weapon = kind === 'weapon';
@@ -741,9 +820,25 @@ function GearRow({
             }
           />
         ) : null}
-        <Button type="button" variant="destructive" size="icon" onClick={() => onRemove(fighterId, index)}>
-          ×
-        </Button>
+        <div className="flex gap-1">
+          {onStash ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="border-amber-700/80 bg-amber-800/25 text-amber-500 hover:bg-amber-800/40 hover:text-amber-400"
+              title="Убрать в стэш"
+              aria-label="Убрать в стэш"
+              disabled={!item.name.trim()}
+              onClick={() => onStash(fighterId, index)}
+            >
+              <ArrowLeft />
+            </Button>
+          ) : null}
+          <Button type="button" variant="destructive" size="icon" onClick={() => onRemove(fighterId, index)}>
+            ×
+          </Button>
+        </div>
       </div>
       {def?.upgrades?.length ? (
         <div className="flex flex-wrap gap-1.5 pl-0.5">

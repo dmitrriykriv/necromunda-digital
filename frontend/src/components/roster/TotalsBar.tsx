@@ -1,5 +1,5 @@
 import { ChevronsUpDown, Plus } from 'lucide-react';
-import { canAddFighters, creditLimit, creditsRemaining, gangRating } from '@shared/roster';
+import { canAddFighters, creditLimit, creditsRemaining, gangRating, hoardCredits } from '@shared/roster';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useRosterStore } from '@/store/rosterStore';
@@ -14,10 +14,12 @@ export function TotalsBar({
   collapseLabel?: string;
 }) {
   const roster = useRosterStore((state) => state.roster);
+  const campaignId = useRosterStore((state) => state.campaignId);
   const addFighter = useRosterStore((state) => state.addFighter);
   const rating = gangRating(roster);
+  const campaign = Boolean(campaignId);
   const limit = creditLimit(roster);
-  const remaining = creditsRemaining(roster);
+  const remaining = campaign ? hoardCredits(roster) : creditsRemaining(roster);
   const allowAdd = canAddFighters(roster);
 
   function onAdd() {
@@ -33,9 +35,9 @@ export function TotalsBar({
 
   return (
     <div className="sticky top-0 z-10 mb-4 flex flex-col gap-3 rounded-lg border border-border bg-card p-3 md:flex-row md:items-center">
-      <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-4">
+      <div className={cn('grid flex-1 grid-cols-2 gap-3', campaign ? 'md:grid-cols-3' : 'md:grid-cols-4')}>
         <Stat label="Модели" value={roster.fighters.length} />
-        <Stat label="Лимит" value={limit > 0 ? limit : '—'} />
+        {campaign ? null : <Stat label="Лимит" value={limit > 0 ? limit : '—'} />}
         <Stat label="Рейтинг" value={rating} />
         <Stat
           label="Остаток"

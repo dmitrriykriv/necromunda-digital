@@ -216,13 +216,20 @@
       field: 'Игра на публику: модели получают дополнительный 1 XP, когда делают врага Seriously Injured/Damaged или выводят из боя в ближнем бою.' }
   ];
   var ACTIONS = [
-    { id: 'medical', name: 'Сопровождение к врачу' },
-    { id: 'bionics', name: 'Поставить бионику' },
-    { id: 'tactics', name: 'Разработать тактики' },
-    { id: 'chop-shop', name: 'Визит в Chop Shop' },
-    { id: 'work', name: 'Работать территорию' },
-    { id: 'trade', name: 'Визит на Trading Post' },
-    { id: 'train', name: 'Тренировка' }
+    { id: 'medical', name: 'Сопровождение к врачу',
+      tip: 'Leader или Champion. Сопроводить Critically Injured к Doc. В начале обновления ростера: 30 кредитов из запаса и бросок D6. 1 — боец умирает; 2–3 — стабилизирован, бросок Lasting Injury с первым кубиком 5; 4–6 — Recovery без долгосрочных эффектов. Без полной оплаты броска нет и боец умирает. До броска можно доплатить по 50 кредитов за +1.' },
+    { id: 'bionics', name: 'Поставить бионику',
+      tip: 'Leader или Champion. 50 кредитов из запаса за каждое Lasting Injury другого бойца. Critical Injury так не снять. Целевой боец сам не выполняет пост-цикловое действие.' },
+    { id: 'tactics', name: 'Разработать тактики',
+      tip: 'Leader или Champion. Бросьте D66 и добавьте новую тактику в ростер. Если такая уже есть, бросок повторяется.' },
+    { id: 'chop-shop', name: 'Визит в Chop Shop',
+      tip: 'Машина. 50 кредитов из запаса за каждый Lasting Damage, включая Critical Damage.' },
+    { id: 'work', name: 'Работать территорию',
+      tip: 'Leader, Champion, Ganger или Prospect, не больше пяти бойцов. +15 кредитов в запас за каждого.' },
+    { id: 'trade', name: 'Визит на Trading Post',
+      tip: 'Leader или Champion. 2 TP за лидера, 1 TP за чемпиона. Без этого на Trading Post купить нельзя.' },
+    { id: 'train', name: 'Тренировка',
+      tip: 'Любая модель. +2 XP.' }
   ];
   var TACTICS = [
     { roll: '11', name: 'Выстрел в упор', en: 'Point-blank Shot',
@@ -350,31 +357,63 @@
     return (f.name || 'Боец') + (f.type ? ' · ' + f.type : '');
   }
 
+  function fighterRole(fighter) {
+    var subs = (fighter && fighter.subtypes) || [];
+    var roles = [];
+    if (subs.some(function (item) { return /^leader$/i.test(item); })) roles.push('лидер');
+    if (subs.some(function (item) { return /^champion$/i.test(item); })) roles.push('чемпион');
+    return roles.join(', ');
+  }
+
+  function fighterChoiceLabel(fighter) {
+    var role = fighterRole(fighter);
+    var name = fighter.name || 'Боец';
+    var status = fighter.availability ? availabilityText(fighter.availability) : '';
+    if (status === 'В строю') status = '';
+    return name + (role ? ' · ' + role : '') + (fighter.type ? ' · ' + fighter.type : '') +
+      (status ? ' · ' + status : '');
+  }
+
+  function fighterByRef(player, ref) {
+    if (!ref) return null;
+    var roster = rosterOf(player);
+    var list = roster ? roster.fighters : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === ref || list[i].name === ref) return list[i];
+    }
+    return null;
+  }
+
   function rosterOf(player) {
     if (!player || !player.rosterFile) return null;
     var details = rosterDetails[rosterKey(player.rosterFile)];
     return details && Array.isArray(details.fighters) ? details : null;
   }
 
-  function fightersOf(player) {
+  function fighterMenu(player, item) {
     var roster = rosterOf(player);
-    if (!roster) return [];
-    return roster.fighters.filter(function (fighter) {
-      return fighter.availability !== 'recovery' && fighter.availability !== 'critical';
-    });
-  }
-
-  function fighterOptions(player, selected) {
-    var list = fightersOf(player).map(function (f) {
-      return { value: f.id, label: fighterLabel(f) };
-    });
-    if (selected && !list.some(function (item) { return item.value === selected; })) {
-      list.unshift({ value: selected, label: selected });
+    if (player.rosterFile && !roster) {
+      return '<button type="button" class="mh-select" disabled>Загрузка списка…</button>';
     }
-    var empty = player && player.rosterFile
-      ? (rosterPending[rosterKey(player.rosterFile)] ? '— загрузка —' : '— боец —')
-      : '— нет ростера —';
-    return optionList(list, selected, empty);
+    var fighters = roster ? roster.fighters : [];
+    if (!fighters.length) {
+      return '<input class="mh-input" data-action-player="' + player.id + '" data-action-id="' + item.id +
+        '" data-field="fighter" value="' + esc(item.fighter) + '" placeholder="Боец">';
+    }
+    var current = fighterByRef(player, item.fighter);
+    var label = current ? fighterChoiceLabel(current) : (item.fighter || '— боец —');
+    var html = '<div class="skill-menu fighter-menu"><button type="button" class="mh-select skill-menu-btn" data-act="fighter-menu" data-action-player="' +
+      player.id + '" data-action-id="' + item.id + '" aria-haspopup="listbox">' + esc(label) +
+      '</button><div class="skill-menu-panel" hidden>' +
+      '<button type="button" class="skill-menu-item' + (item.fighter ? '' : ' is-on') +
+      '" data-act="fighter-choose" data-action-player="' + player.id + '" data-action-id="' + item.id +
+      '" data-value="">— боец —</button>';
+    fighters.forEach(function (fighter) {
+      html += '<button type="button" class="skill-menu-item' + (fighter.id === item.fighter ? ' is-on' : '') +
+        '" data-act="fighter-choose" data-action-player="' + player.id + '" data-action-id="' + item.id +
+        '" data-value="' + esc(fighter.id) + '">' + esc(fighterChoiceLabel(fighter)) + '</button>';
+    });
+    return html + '</div></div>';
   }
 
   function playerLabel(p) {
@@ -1497,7 +1536,52 @@
     else renderFullCycle(box);
   }
 
+  function actionById(id) {
+    for (var i = 0; i < ACTIONS.length; i++) {
+      if (ACTIONS[i].id === id) return ACTIONS[i];
+    }
+    return null;
+  }
+
+  function actionMenu(playerId, item) {
+    var current = actionById(item.action);
+    var html = '<div class="skill-menu action-menu"><button type="button" class="mh-select skill-menu-btn" data-act="action-menu" data-action-player="' +
+      playerId + '" data-action-id="' + item.id + '" aria-haspopup="listbox">' +
+      esc(current ? current.name : '— действие —') + '</button><div class="skill-menu-panel" hidden>' +
+      '<button type="button" class="skill-menu-item' + (item.action ? '' : ' is-on') +
+      '" data-act="action-choose" data-action-player="' + playerId + '" data-action-id="' + item.id +
+      '" data-value="">— действие —</button>';
+    ACTIONS.forEach(function (action) {
+      html += '<button type="button" class="skill-menu-item arb-tip' + (action.id === item.action ? ' is-on' : '') +
+        '" data-act="action-choose" data-action-player="' + playerId + '" data-action-id="' + item.id +
+        '" data-value="' + esc(action.id) + '" data-tip="' + esc(action.tip) + '">' +
+        esc(action.name) + '</button>';
+    });
+    return html + '</div></div>';
+  }
+
+  function commitActionField(playerId, actionId, field, value) {
+    var item = actionsFor(playerId).find(function (entry) { return entry.id === actionId; });
+    if (!item) return true;
+    var previous = item[field];
+    item[field] = value;
+    if (field === 'action') releaseTactic(playerById(playerId), item);
+    if ((field === 'action' || field === 'fighter') && !syncWorkStash(playerById(playerId), item)) {
+      item[field] = previous;
+      return false;
+    }
+    if (field === 'action' || field === 'fighter') renderActions();
+    renderSummary();
+    return true;
+  }
+
   function renderActions() {
+    state.players.forEach(function (player) {
+      if (!player.rosterFile || rosterDetails[rosterKey(player.rosterFile)]) return;
+      loadRosterDetails(player.rosterFile).then(function () {
+        if (currentPage() === 'actions') renderActions();
+      });
+    });
     var box = $('actions-body');
     if (!state.players.length) {
       box.innerHTML = '<p class="arb-empty">Когда появятся игроки, здесь будут их заявки на пост-цикловые действия.</p>';
@@ -1510,16 +1594,9 @@
       html += '<div class="mh-panel arb-player"><h3>' + esc(playerLabel(p)) + '</h3>';
       if (!list.length) html += '<p class="arb-empty">Заявок нет.</p>';
       list.forEach(function (item) {
-        var fighters = fightersOf(p);
-        var waiting = !!(p.rosterFile && rosterPending[rosterKey(p.rosterFile)]);
-        var fighterField = (fighters.length || waiting)
-          ? '<select class="mh-select" data-action-player="' + p.id + '" data-action-id="' + item.id + '" data-field="fighter">' +
-            fighterOptions(p, item.fighter) + '</select>'
-          : '<input class="mh-input" data-action-player="' + p.id + '" data-action-id="' + item.id + '" data-field="fighter" value="' + esc(item.fighter) + '" placeholder="Боец">';
         html += '<div class="arb-actions-row">' +
-          fighterField +
-          '<select class="mh-select" data-action-player="' + p.id + '" data-action-id="' + item.id + '" data-field="action">' +
-            optionList(ACTIONS.map(function (a) { return { value: a.id, label: a.name }; }), item.action, '— действие —') + '</select>' +
+          fighterMenu(p, item) +
+          actionMenu(p.id, item) +
           '<button type="button" class="arb-icon" data-act="remove-action" data-player="' + p.id + '" data-id="' + item.id + '" title="Убрать">×</button>' +
           (item.action === 'work' ? '<span class="arb-muted">+15 кр. в запас за этого бойца</span>' : '') +
           (item.action === 'tactics'
@@ -3202,6 +3279,36 @@
       handleSkillMenu(btn, act);
       return;
     }
+    if (act === 'fighter-menu' || act === 'fighter-choose') {
+      var fighterBox = btn.closest('.fighter-menu');
+      var fighterPanel = fighterBox && fighterBox.querySelector('.skill-menu-panel');
+      if (act === 'fighter-menu' && fighterPanel) {
+        var fighterOpening = fighterPanel.hidden;
+        closeSkillMenus();
+        fighterPanel.hidden = !fighterOpening;
+        return;
+      }
+      if (commitActionField(btn.getAttribute('data-action-player'), btn.getAttribute('data-action-id'), 'fighter', btn.getAttribute('data-value') || '')) {
+        scheduleSave();
+      }
+      closeSkillMenus();
+      return;
+    }
+    if (act === 'action-menu' || act === 'action-choose') {
+      var menu = btn.closest('.action-menu');
+      var panel = menu && menu.querySelector('.skill-menu-panel');
+      if (act === 'action-menu' && panel) {
+        var opening = panel.hidden;
+        closeSkillMenus();
+        panel.hidden = !opening;
+        return;
+      }
+      if (commitActionField(btn.getAttribute('data-action-player'), btn.getAttribute('data-action-id'), 'action', btn.getAttribute('data-value') || '')) {
+        scheduleSave();
+      }
+      closeSkillMenus();
+      return;
+    }
     if (handleRosterAct(btn)) {
       scheduleSave();
       return;
@@ -3528,20 +3635,11 @@
     }
     var actPlayer = el.getAttribute('data-action-player');
     if (actPlayer) {
-      var item = actionsFor(actPlayer).find(function (a) { return a.id === el.getAttribute('data-action-id'); });
-      if (item) {
-        var actionField = el.getAttribute('data-field');
-        var previous = item[actionField];
-        item[actionField] = el.value;
-        if (actionField === 'action') releaseTactic(playerById(actPlayer), item);
-        if ((actionField === 'action' || actionField === 'fighter') && !syncWorkStash(playerById(actPlayer), item)) {
-          item[actionField] = previous;
-          el.value = previous;
-        } else if (actionField === 'action') {
-          renderActions();
-        }
+      var actionField = el.getAttribute('data-field');
+      if (!commitActionField(actPlayer, el.getAttribute('data-action-id'), actionField, el.value)) {
+        var reverted = actionsFor(actPlayer).find(function (a) { return a.id === el.getAttribute('data-action-id'); });
+        if (reverted) el.value = reverted[actionField] || '';
       }
-      renderSummary();
     }
     scheduleSave();
   });

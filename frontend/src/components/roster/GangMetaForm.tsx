@@ -32,8 +32,10 @@ function TacticLine({ tactic }: { tactic: GangTactic }) {
 
 export function GangMetaForm() {
   const roster = useRosterStore((state) => state.roster);
+  const campaignId = useRosterStore((state) => state.campaignId);
   const setMeta = useRosterStore((state) => state.setMeta);
   const factionLocked = !canChangeFaction(roster);
+  const campaign = Boolean(campaignId);
 
   return (
     <section className="mb-4 grid grid-cols-1 gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -88,20 +90,22 @@ export function GangMetaForm() {
           }
         />
       </label>
-      <label className="flex flex-col gap-1.5">
-        <Label htmlFor="gang-stash">Лимит кредитов</Label>
-        <Input
-          id="gang-stash"
-          type="number"
-          min={0}
-          step={5}
-          value={roster.stash}
-          onChange={(event) => setMeta({ stash: Number(event.target.value) || 0 })}
-        />
-        <span className="text-xs text-muted-foreground">
-          Мягкий потолок сборки (обычно 1000). 0 — без ограничения.
-        </span>
-      </label>
+      {campaign ? null : (
+        <label className="flex flex-col gap-1.5">
+          <Label htmlFor="gang-stash">Лимит кредитов</Label>
+          <Input
+            id="gang-stash"
+            type="number"
+            min={0}
+            step={5}
+            value={roster.stash}
+            onChange={(event) => setMeta({ stash: Number(event.target.value) || 0 })}
+          />
+          <span className="text-xs text-muted-foreground">
+            Мягкий потолок сборки (обычно 1000). 0 — без ограничения.
+          </span>
+        </label>
+      )}
       {roster.hoard ? (
         <div className="sm:col-span-2 lg:col-span-4 text-sm">
           <p className="font-medium">Склад кампании</p>

@@ -29,7 +29,7 @@ export function RosterBuilderPage() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<{ id: string; edge: 'before' | 'after' } | null>(null);
   const moveFighter = useRosterStore((state) => state.moveFighter);
-  const warnings = rosterWarnings(roster, catalogQuery.data);
+  const warnings = rosterWarnings(roster, catalogQuery.data, { campaign: Boolean(campaignId) });
   const offline = health.isFetched && !health.isSuccess;
   const fighterIds = roster.fighters.map((fighter) => fighter.id);
   const allCollapsed =

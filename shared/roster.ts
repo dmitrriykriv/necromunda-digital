@@ -397,6 +397,7 @@ function hasSubtype(fighter: Fighter, pattern: RegExp): boolean {
 export function rosterWarnings(
   roster: Pick<Roster, 'fighters'> & Partial<Pick<Roster, 'faction' | 'reputation' | 'stash'>>,
   catalog?: FactionCatalog,
+  options?: { campaign?: boolean },
 ): string[] {
   const fighters = roster.fighters ?? [];
   const counted = fighters.filter((fighter) => !hasSubtype(fighter, PET));
@@ -424,12 +425,14 @@ export function rosterWarnings(
     messages.push('Reputation не может быть ниже 1.');
   }
 
-  const rating = gangRating({ fighters });
-  const limit = creditLimit({ stash: roster.stash ?? 0 });
-  if (limit > 0 && fighters.length && rating > limit) {
-    messages.push(
-      `Рейтинг ${rating} превышает лимит ${limit} кредитов (остаток ${limit - rating}).`,
-    );
+  if (!options?.campaign) {
+    const rating = gangRating({ fighters });
+    const limit = creditLimit({ stash: roster.stash ?? 0 });
+    if (limit > 0 && fighters.length && rating > limit) {
+      messages.push(
+        `Рейтинг ${rating} превышает лимит ${limit} кредитов (остаток ${limit - rating}).`,
+      );
+    }
   }
 
   for (const fighter of fighters) {

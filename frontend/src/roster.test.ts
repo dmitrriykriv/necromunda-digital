@@ -314,6 +314,11 @@ describe('roster math', () => {
     const over = rosterWarnings({ ...sample, stash: 300 });
     expect(over.some((msg) => /превышает лимит 300/.test(msg))).toBe(true);
     expect(rosterWarnings({ ...sample, stash: 0 }).some((msg) => /лимит/.test(msg))).toBe(false);
+    expect(
+      rosterWarnings({ ...sample, stash: 300 }, undefined, { campaign: true }).some((msg) =>
+        /лимит/.test(msg),
+      ),
+    ).toBe(false);
   });
 
   it('locks the house once fighters exist', () => {

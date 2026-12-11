@@ -55,7 +55,7 @@
   })();
 
   (function rulePopovers() {
-    var TIP_SEL = '.trait, .stat-abbr';
+    var TIP_SEL = '.trait, .stat-abbr, .arb-tip';
     var FIGHTER_TIPS = {
       M: 'Movement — сколько дюймов модель проходит обычным действием Move.',
       WS: 'Weapon Skill — целевое число ближнего боя на D6. Чем меньше, тем лучше.',

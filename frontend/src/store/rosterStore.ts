@@ -35,6 +35,9 @@ type RosterState = {
   updateFighter: (id: string, patch: Partial<Fighter>) => void;
   removeFighter: (id: string) => void;
   addGear: (fighterId: string, kind?: 'weapon' | 'wargear') => void;
+  addGearItem: (fighterId: string, item: Equipment) => void;
+  takeHoardItem: (fighterId: string, index: number) => void;
+  stashGear: (fighterId: string, index: number) => void;
   updateGear: (fighterId: string, index: number, patch: Partial<Equipment>) => void;
   removeGear: (fighterId: string, index: number) => void;
 };
@@ -154,6 +157,67 @@ export const useRosterStore = create<RosterState>()(
                 fighter.id === fighterId
                   ? { ...fighter, equipment: [...fighter.equipment, emptyGear(kind)] }
                   : fighter,
+              ),
+            },
+          };
+        }),
+      addGearItem: (fighterId, item) =>
+        set((state) => ({
+          roster: {
+            ...state.roster,
+            fighters: state.roster.fighters.map((fighter) =>
+              fighter.id === fighterId
+                ? { ...fighter, equipment: [...fighter.equipment, { ...item, extras: item.extras ?? [] }] }
+                : fighter,
+            ),
+          },
+        })),
+      takeHoardItem: (fighterId, index) =>
+        set((state) => {
+          const hoard = state.roster.hoard;
+          const item = hoard?.items[index];
+          if (!item) return state;
+          return {
+            roster: {
+              ...state.roster,
+              hoard: {
+                credits: hoard.credits,
+                items: hoard.items.filter((_, i) => i !== index),
+              },
+              fighters: state.roster.fighters.map((fighter) =>
+                fighter.id === fighterId
+                  ? {
+                      ...fighter,
+                      equipment: [
+                        ...fighter.equipment,
+                        { name: item.name, cost: item.cost, slots: item.slots, extras: item.extras ?? [] },
+                      ],
+                    }
+                  : fighter,
+              ),
+            },
+          };
+        }),
+      stashGear: (fighterId, index) =>
+        set((state) => {
+          const fighter = state.roster.fighters.find((entry) => entry.id === fighterId);
+          const item = fighter?.equipment[index];
+          if (!item?.name.trim()) return state;
+          const hoard = state.roster.hoard ?? { credits: 0, items: [] };
+          return {
+            roster: {
+              ...state.roster,
+              hoard: {
+                credits: hoard.credits,
+                items: [
+                  ...hoard.items,
+                  { name: item.name, cost: item.cost, slots: item.slots, extras: item.extras ?? [] },
+                ],
+              },
+              fighters: state.roster.fighters.map((entry) =>
+                entry.id !== fighterId
+                  ? entry
+                  : { ...entry, equipment: entry.equipment.filter((_, i) => i !== index) },
               ),
             },
           };

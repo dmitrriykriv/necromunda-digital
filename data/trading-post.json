@@ -1,0 +1,2048 @@
+[
+  {
+    "name": "Autogun",
+    "cost": 20,
+    "tp": 0,
+    "slots": 1,
+    "category": "Авто / стаб-оружие",
+    "kind": "weapon",
+    "upgrades": [
+      {
+        "name": "warp round",
+        "cost": 10
+      }
+    ],
+    "profiles": [
+      {
+        "name": "Autogun",
+        "sr": "8\"",
+        "lr": "24\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Rapid Fire (1)"
+        ]
+      },
+      {
+        "name": "warp round",
+        "sr": "8\"",
+        "lr": "24\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Cursed",
+          "Single Shot"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Autopistol",
+    "cost": 10,
+    "tp": 0,
+    "slots": 1,
+    "category": "Авто / стаб-оружие",
+    "kind": "weapon",
+    "upgrades": [
+      {
+        "name": "warp round",
+        "cost": 10
+      }
+    ],
+    "profiles": [
+      {
+        "name": "Autopistol",
+        "sr": "4\"",
+        "lr": "12\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Light",
+          "Rapid Fire (1)"
+        ]
+      },
+      {
+        "name": "warp round",
+        "sr": "4\"",
+        "lr": "12\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Cursed",
+          "Light",
+          "Single Shot"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Heavy stubber",
+    "cost": 70,
+    "tp": 2,
+    "slots": 2,
+    "category": "Авто / стаб-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Heavy stubber",
+        "sr": "20\"",
+        "lr": "40\"",
+        "str": "4",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Heavy",
+          "Rapid Fire (2)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Long rifle",
+    "cost": 55,
+    "tp": 1,
+    "slots": 1,
+    "category": "Авто / стаб-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Long rifle",
+        "sr": "24\"",
+        "lr": "48\"",
+        "str": "4",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Knockback (6+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Stub gun",
+    "cost": 5,
+    "tp": 0,
+    "slots": 1,
+    "category": "Авто / стаб-оружие",
+    "kind": "weapon",
+    "upgrades": [
+      {
+        "name": "warp round",
+        "cost": 10
+      }
+    ],
+    "profiles": [
+      {
+        "name": "Stub gun",
+        "sr": "6\"",
+        "lr": "12\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Light"
+        ]
+      },
+      {
+        "name": "warp round",
+        "sr": "6\"",
+        "lr": "12\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Cursed",
+          "Light",
+          "Single Shot"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Boltgun",
+    "cost": 55,
+    "tp": 2,
+    "slots": 1,
+    "category": "Болт-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Boltgun",
+        "sr": "12\"",
+        "lr": "24\"",
+        "str": "4",
+        "ap": "–1",
+        "l": "2",
+        "traits": [
+          "Ammo (3+)",
+          "Rapid Fire (1)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Bolt pistol",
+    "cost": 45,
+    "tp": 1,
+    "slots": 1,
+    "category": "Болт-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Bolt pistol",
+        "sr": "6\"",
+        "lr": "12\"",
+        "str": "4",
+        "ap": "–1",
+        "l": "2",
+        "traits": [
+          "Ammo (3+)",
+          "Light",
+          "Rapid Fire (1)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Heavy bolter",
+    "cost": 100,
+    "tp": 3,
+    "slots": 2,
+    "category": "Болт-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Heavy bolter",
+        "sr": "18\"",
+        "lr": "36\"",
+        "str": "5",
+        "ap": "–2",
+        "l": "2",
+        "traits": [
+          "Ammo (3+)",
+          "Heavy",
+          "Rapid Fire (2)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Warpstorm bolter",
+    "cost": 65,
+    "tp": 4,
+    "slots": 1,
+    "category": "Болт-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Warpstorm bolter",
+        "sr": "12\"",
+        "lr": "24\"",
+        "str": "4",
+        "ap": "–1",
+        "l": "2",
+        "traits": [
+          "Ammo (3+)",
+          "Cursed",
+          "Rapid Fire (1)",
+          "Scarce (4+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Flamer",
+    "cost": 70,
+    "tp": 1,
+    "slots": 1,
+    "category": "Огнемёты",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Flamer",
+        "sr": "T",
+        "lr": "–",
+        "str": "4",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Ammo (6+)",
+          "Blaze (5+)",
+          "Template"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hand flamer",
+    "cost": 45,
+    "tp": 1,
+    "slots": 1,
+    "category": "Огнемёты",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Hand flamer",
+        "sr": "T",
+        "lr": "–",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Ammo (6+)",
+          "Blaze (5+)",
+          "Light",
+          "Template"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Heavy flamer",
+    "cost": 95,
+    "tp": 2,
+    "slots": 2,
+    "category": "Огнемёты",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Heavy flamer",
+        "sr": "T",
+        "lr": "–",
+        "str": "5",
+        "ap": "–2",
+        "l": "1",
+        "traits": [
+          "Ammo (6+)",
+          "Blaze (5+)",
+          "Template"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Grav gun",
+    "cost": 50,
+    "tp": 4,
+    "slots": 1,
+    "category": "Грав-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Grav gun",
+        "sr": "9\"",
+        "lr": "18\"",
+        "str": "–",
+        "ap": "–",
+        "l": "2",
+        "traits": [
+          "Ammo (5+)",
+          "Blast (3\")",
+          "Graviton Pulse"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Grav pistol",
+    "cost": 40,
+    "tp": 3,
+    "slots": 1,
+    "category": "Грав-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Grav pistol",
+        "sr": "4\"",
+        "lr": "9\"",
+        "str": "–",
+        "ap": "–",
+        "l": "2",
+        "traits": [
+          "Ammo (5+)",
+          "Blast (3\")",
+          "Graviton Pulse"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Grenade launcher",
+    "cost": 80,
+    "tp": 1,
+    "slots": 1,
+    "category": "Гранатомёты",
+    "kind": "weapon",
+    "upgrades": [
+      {
+        "name": "frag grenades",
+        "cost": 0
+      },
+      {
+        "name": "krak grenades",
+        "cost": 0
+      },
+      {
+        "name": "photon flash",
+        "cost": 15
+      },
+      {
+        "name": "smoke grenades",
+        "cost": 15
+      }
+    ],
+    "profiles": [
+      {
+        "name": "frag grenades",
+        "sr": "6\"",
+        "lr": "24\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Ammo (4+)",
+          "Blast (3\")",
+          "Knockback (5+)"
+        ]
+      },
+      {
+        "name": "krak grenades",
+        "sr": "6\"",
+        "lr": "24\"",
+        "str": "6",
+        "ap": "–2",
+        "l": "1",
+        "traits": [
+          "Ammo (4+)"
+        ]
+      },
+      {
+        "name": "photon flash",
+        "sr": "6\"",
+        "lr": "24\"",
+        "str": "–",
+        "ap": "–",
+        "l": "–",
+        "traits": [
+          "Ammo (5+)",
+          "Blast (3\")",
+          "Flash"
+        ]
+      },
+      {
+        "name": "smoke grenades",
+        "sr": "6\"",
+        "lr": "24\"",
+        "str": "–",
+        "ap": "–",
+        "l": "–",
+        "traits": [
+          "Ammo (4+)",
+          "Blast (3\")",
+          "Smoke"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Lasgun",
+    "cost": 15,
+    "tp": 0,
+    "slots": 1,
+    "category": "Лаз-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Lasgun",
+        "sr": "16\"",
+        "lr": "24\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": []
+      }
+    ]
+  },
+  {
+    "name": "Laspistol",
+    "cost": 5,
+    "tp": 0,
+    "slots": 1,
+    "category": "Лаз-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Laspistol",
+        "sr": "8\"",
+        "lr": "12\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Light"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Long las",
+    "cost": 40,
+    "tp": 1,
+    "slots": 1,
+    "category": "Лаз-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Long las",
+        "sr": "18\"",
+        "lr": "36\"",
+        "str": "4",
+        "ap": "–",
+        "l": "1",
+        "traits": []
+      }
+    ]
+  },
+  {
+    "name": "Meltagun",
+    "cost": 140,
+    "tp": 4,
+    "slots": 1,
+    "category": "Мельта-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Meltagun",
+        "sr": "6\"",
+        "lr": "12\"",
+        "str": "8",
+        "ap": "–4",
+        "l": "3",
+        "traits": [
+          "Ammo (6+)",
+          "Damage (3)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Multi-melta",
+    "cost": 150,
+    "tp": 4,
+    "slots": 2,
+    "category": "Мельта-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Multi-melta",
+        "sr": "12\"",
+        "lr": "24\"",
+        "str": "8",
+        "ap": "–4",
+        "l": "3",
+        "traits": [
+          "Ammo (6+)",
+          "Damage (3)",
+          "Heavy"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Plasma cannon",
+    "cost": 115,
+    "tp": 4,
+    "slots": 2,
+    "category": "Плазма-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Plasma cannon",
+        "sr": "18\"",
+        "lr": "36\"",
+        "str": "6",
+        "ap": "–2",
+        "l": "2",
+        "traits": [
+          "Ammo (6+)",
+          "Blast (3\")",
+          "Damage (2)",
+          "Heavy",
+          "Unstable"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Plasma gun",
+    "cost": 85,
+    "tp": 3,
+    "slots": 1,
+    "category": "Плазма-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Plasma gun",
+        "sr": "12\"",
+        "lr": "24\"",
+        "str": "5",
+        "ap": "–2",
+        "l": "2",
+        "traits": [
+          "Ammo (6+)",
+          "Damage (2)",
+          "Rapid Fire (1)",
+          "Unstable"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Plasma pistol",
+    "cost": 70,
+    "tp": 3,
+    "slots": 1,
+    "category": "Плазма-оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Plasma pistol",
+        "sr": "6\"",
+        "lr": "12\"",
+        "str": "5",
+        "ap": "–2",
+        "l": "2",
+        "traits": [
+          "Ammo (6+)",
+          "Damage (2)",
+          "Light",
+          "Unstable"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rad cannon",
+    "cost": 55,
+    "tp": 4,
+    "slots": 2,
+    "category": "Радиационное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Rad cannon",
+        "sr": "16\"",
+        "lr": "32\"",
+        "str": "3",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Ammo (4+)",
+          "Blast (3\")",
+          "Heavy",
+          "Rad-phage"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rad gun",
+    "cost": 60,
+    "tp": 3,
+    "slots": 1,
+    "category": "Радиационное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Rad gun",
+        "sr": "T",
+        "lr": "–",
+        "str": "3",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Ammo (5+)",
+          "Rad-phage",
+          "Template"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Harpoon launcher",
+    "cost": 80,
+    "tp": 3,
+    "slots": 2,
+    "category": "Переделанные инструменты",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Harpoon launcher",
+        "sr": "6\"",
+        "lr": "18\"",
+        "str": "5",
+        "ap": "–3",
+        "l": "1",
+        "traits": [
+          "Ammo (5+)",
+          "Drag"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Las cutter",
+    "cost": 80,
+    "tp": 3,
+    "slots": 1,
+    "category": "Переделанные инструменты",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Las cutter",
+        "sr": "2\"",
+        "lr": "4\"",
+        "str": "9",
+        "ap": "–2",
+        "l": "2",
+        "traits": [
+          "Damage (2)",
+          "Light",
+          "Single Shot"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Mining laser",
+    "cost": 125,
+    "tp": 3,
+    "slots": 2,
+    "category": "Переделанные инструменты",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Mining laser",
+        "sr": "10\"",
+        "lr": "14\"",
+        "str": "9",
+        "ap": "–3",
+        "l": "3",
+        "traits": [
+          "Ammo (5+)",
+          "Damage (2)",
+          "Heavy"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Combat shotgun – salvo",
+    "cost": 35,
+    "tp": 1,
+    "slots": 1,
+    "category": "Дробовики",
+    "kind": "weapon",
+    "upgrades": [
+      {
+        "name": "shredder",
+        "cost": 0
+      }
+    ],
+    "profiles": [
+      {
+        "name": "Combat shotgun – salvo",
+        "sr": "4\"",
+        "lr": "12\"",
+        "str": "4",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Knockback (6+)"
+        ]
+      },
+      {
+        "name": "shredder",
+        "sr": "T",
+        "lr": "–",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Ammo (6+)",
+          "Rapid Fire (1)",
+          "Shred (6+)",
+          "Template"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Sawn-off – scatter shot",
+    "cost": 30,
+    "tp": 1,
+    "slots": 1,
+    "category": "Дробовики",
+    "kind": "weapon",
+    "upgrades": [
+      {
+        "name": "solid shot",
+        "cost": 0
+      }
+    ],
+    "profiles": [
+      {
+        "name": "Sawn-off – scatter shot",
+        "sr": "4\"",
+        "lr": "8\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Rapid Fire (2)"
+        ]
+      },
+      {
+        "name": "solid shot",
+        "sr": "4\"",
+        "lr": "8\"",
+        "str": "4",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Light",
+          "Knockback (6+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Shotgun – scatter ammo",
+    "cost": 35,
+    "tp": 0,
+    "slots": 1,
+    "category": "Дробовики",
+    "kind": "weapon",
+    "upgrades": [
+      {
+        "name": "solid ammo",
+        "cost": 0
+      }
+    ],
+    "profiles": [
+      {
+        "name": "Shotgun – scatter ammo",
+        "sr": "4\"",
+        "lr": "8\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Rapid Fire (2)"
+        ]
+      },
+      {
+        "name": "solid ammo",
+        "sr": "8\"",
+        "lr": "16\"",
+        "str": "4",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Knockback (5+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Throwing knives",
+    "cost": 10,
+    "tp": 0,
+    "slots": 1,
+    "category": "Токсин и примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Throwing knives",
+        "sr": "6\"",
+        "lr": "12\"",
+        "str": "–",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Ammo (3+)",
+          "Toxin (4+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Needle pistol",
+    "cost": 25,
+    "tp": 1,
+    "slots": 1,
+    "category": "Токсин и примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Needle pistol",
+        "sr": "4\"",
+        "lr": "9\"",
+        "str": "–",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Light",
+          "Toxin (3+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Needle rifle",
+    "cost": 45,
+    "tp": 2,
+    "slots": 1,
+    "category": "Токсин и примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Needle rifle",
+        "sr": "9\"",
+        "lr": "18\"",
+        "str": "–",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Toxin (3+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Web gun",
+    "cost": 65,
+    "tp": 4,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Web gun",
+        "sr": "T",
+        "lr": "–",
+        "str": "5",
+        "ap": "–",
+        "l": "–",
+        "traits": [
+          "Ammo (6+)",
+          "Template",
+          "Web"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Web pistol",
+    "cost": 50,
+    "tp": 3,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Web pistol",
+        "sr": "T",
+        "lr": "–",
+        "str": "4",
+        "ap": "–",
+        "l": "–",
+        "traits": [
+          "Ammo (6+)",
+          "Light",
+          "Template",
+          "Web"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Blasting charges",
+    "cost": 60,
+    "tp": 2,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Blasting charges",
+        "sr": "–",
+        "lr": "6\"",
+        "str": "5",
+        "ap": "–1",
+        "l": "2",
+        "traits": [
+          "Ammo (5+)",
+          "Blast (5\")",
+          "Knockback (5+)",
+          "Limited"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Choke gas grenades",
+    "cost": 45,
+    "tp": 1,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Choke gas grenades",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "–",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Ammo (5+)",
+          "Blast (3\")",
+          "Gas",
+          "Limited",
+          "Toxin (3+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Demo charges",
+    "cost": 85,
+    "tp": 3,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Demo charges",
+        "sr": "–",
+        "lr": "6\"",
+        "str": "6",
+        "ap": "–3",
+        "l": "3",
+        "traits": [
+          "Ammo (6+)",
+          "Blast (5\")",
+          "Damage (2)",
+          "Limited"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Frag grenades",
+    "cost": 30,
+    "tp": 0,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Frag grenades",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Ammo (4+)",
+          "Blast (3\")",
+          "Knockback (6+)",
+          "Limited"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Incendiary charges",
+    "cost": 40,
+    "tp": 2,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Incendiary charges",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "3",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Ammo (5+)",
+          "Blast (5\")",
+          "Blaze (5+)",
+          "Limited"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Krak grenades",
+    "cost": 45,
+    "tp": 1,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Krak grenades",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "6",
+        "ap": "–2",
+        "l": "1",
+        "traits": [
+          "Ammo (4+)",
+          "Limited"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Phosphor canisters",
+    "cost": 65,
+    "tp": 3,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Phosphor canisters",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "4",
+        "ap": "–2",
+        "l": "2",
+        "traits": [
+          "Ammo (5+)",
+          "Blast (3\")",
+          "Blaze (5+)",
+          "Limited",
+          "Unstable"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Photon flash grenades",
+    "cost": 15,
+    "tp": 1,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Photon flash grenades",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "–",
+        "ap": "–",
+        "l": "–",
+        "traits": [
+          "Ammo (4+)",
+          "Blast (5\")",
+          "Flash",
+          "Limited"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Plasma grenades",
+    "cost": 70,
+    "tp": 3,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Plasma grenades",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "5",
+        "ap": "–1",
+        "l": "2",
+        "traits": [
+          "Ammo (4+)",
+          "Blast (3\")",
+          "Damage (2)",
+          "Limited",
+          "Unstable"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rad grenades",
+    "cost": 25,
+    "tp": 1,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Rad grenades",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "2",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Ammo (4+)",
+          "Blast (3\")",
+          "Limited",
+          "Rad-phage"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Smoke grenades",
+    "cost": 15,
+    "tp": 0,
+    "slots": 1,
+    "category": "Паутинное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Smoke grenades",
+        "sr": "–",
+        "lr": "9\"",
+        "str": "–",
+        "ap": "–",
+        "l": "–",
+        "traits": [
+          "Ammo (4+)",
+          "Blast (3\")",
+          "Limited",
+          "Smoke"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Chainaxe",
+    "cost": 20,
+    "tp": 1,
+    "slots": 1,
+    "category": "Цепное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Chainaxe",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Melee",
+          "Shred (5+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Chainsword",
+    "cost": 20,
+    "tp": 1,
+    "slots": 1,
+    "category": "Цепное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Chainsword",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Melee",
+          "Parry",
+          "Shred (5+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Power axe",
+    "cost": 40,
+    "tp": 1,
+    "slots": 1,
+    "category": "Силовое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Power axe",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–3",
+        "l": "1",
+        "traits": [
+          "Breaching (5+)",
+          "Melee"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Power fist",
+    "cost": 105,
+    "tp": 3,
+    "slots": 1,
+    "category": "Силовое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Power fist",
+        "sr": "E",
+        "lr": "–",
+        "str": "S+3",
+        "ap": "–3",
+        "l": "2",
+        "traits": [
+          "Breaching (6+)",
+          "Concussive (5+)",
+          "Damage (2)",
+          "Melee",
+          "Unwieldy"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Power hammer",
+    "cost": 40,
+    "tp": 2,
+    "slots": 1,
+    "category": "Силовое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Power hammer",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–2",
+        "l": "2",
+        "traits": [
+          "Breaching (6+)",
+          "Concussive (6+)",
+          "Melee"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Power knife",
+    "cost": 30,
+    "tp": 1,
+    "slots": 1,
+    "category": "Силовое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Power knife",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–2",
+        "l": "1",
+        "traits": [
+          "Backstab",
+          "Breaching (6+)",
+          "Melee"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Power maul",
+    "cost": 45,
+    "tp": 1,
+    "slots": 1,
+    "category": "Силовое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Power maul",
+        "sr": "E",
+        "lr": "–",
+        "str": "S+1",
+        "ap": "–2",
+        "l": "1",
+        "traits": [
+          "Breaching (6+)",
+          "Concussive (6+)",
+          "Melee"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Power sword",
+    "cost": 40,
+    "tp": 2,
+    "slots": 1,
+    "category": "Силовое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Power sword",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–2",
+        "l": "1",
+        "traits": [
+          "Breaching (6+)",
+          "Melee",
+          "Parry"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Axe",
+    "cost": 15,
+    "tp": 0,
+    "slots": 1,
+    "category": "Примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Axe",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Melee"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Fighting knife",
+    "cost": 5,
+    "tp": 0,
+    "slots": 1,
+    "category": "Примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Fighting knife",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Backstab",
+          "Melee"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Flail",
+    "cost": 10,
+    "tp": 0,
+    "slots": 1,
+    "category": "Примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Flail",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Knockback (6+)",
+          "Melee"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Maul",
+    "cost": 20,
+    "tp": 0,
+    "slots": 1,
+    "category": "Примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Maul",
+        "sr": "E",
+        "lr": "–",
+        "str": "S+1",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Concussive (6+)",
+          "Melee"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Two-handed axe",
+    "cost": 40,
+    "tp": 1,
+    "slots": 2,
+    "category": "Примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Two-handed axe",
+        "sr": "E",
+        "lr": "–",
+        "str": "S+1",
+        "ap": "–1",
+        "l": "2",
+        "traits": [
+          "Heavy",
+          "Melee",
+          "Unwieldy"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Two-handed hammer",
+    "cost": 40,
+    "tp": 1,
+    "slots": 2,
+    "category": "Примитивное оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Two-handed hammer",
+        "sr": "E",
+        "lr": "–",
+        "str": "S+1",
+        "ap": "–",
+        "l": "3",
+        "traits": [
+          "Concussive (6+)",
+          "Heavy",
+          "Melee",
+          "Unwieldy"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Servo-claw",
+    "cost": 40,
+    "tp": 1,
+    "slots": 1,
+    "category": "Переделанные инструменты",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Servo-claw",
+        "sr": "E",
+        "lr": "–",
+        "str": "S+2",
+        "ap": "–",
+        "l": "2",
+        "traits": [
+          "Melee",
+          "Unwieldy"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Shock baton",
+    "cost": 20,
+    "tp": 1,
+    "slots": 1,
+    "category": "Шоковое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Shock baton",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Melee",
+          "Parry",
+          "Shock (6+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Shock stave",
+    "cost": 25,
+    "tp": 1,
+    "slots": 1,
+    "category": "Шоковое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Shock stave",
+        "sr": "E",
+        "lr": "–",
+        "str": "S+1",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Melee",
+          "Shock (5+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Shock whip",
+    "cost": 10,
+    "tp": 1,
+    "slots": 1,
+    "category": "Шоковое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Shock whip",
+        "sr": "E",
+        "lr": "–",
+        "str": "S",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Knockback (6+)",
+          "Melee",
+          "Shock (6+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Stiletto knife",
+    "cost": 25,
+    "tp": 2,
+    "slots": 1,
+    "category": "Токсиновое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Stiletto knife",
+        "sr": "E",
+        "lr": "–",
+        "str": "–",
+        "ap": "–",
+        "l": "1",
+        "traits": [
+          "Melee",
+          "Toxin (3+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Stiletto sword",
+    "cost": 45,
+    "tp": 2,
+    "slots": 1,
+    "category": "Токсиновое оружие",
+    "kind": "weapon",
+    "upgrades": [],
+    "profiles": [
+      {
+        "name": "Stiletto sword",
+        "sr": "E",
+        "lr": "–",
+        "str": "–",
+        "ap": "–1",
+        "l": "1",
+        "traits": [
+          "Melee",
+          "Parry",
+          "Toxin (3+)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Carapace armour (light)",
+    "cost": 100,
+    "tp": 1,
+    "slots": 0,
+    "category": "Броня",
+    "kind": "wargear",
+    "description": "Улучшает Save бойца на 1. Снижает Initiative на 1.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Carapace armour (heavy)",
+    "cost": 140,
+    "tp": 3,
+    "slots": 0,
+    "category": "Броня",
+    "kind": "wargear",
+    "description": "Улучшает Save на 2. Снижает Initiative на 2 и даёт –1 ко всем тестам Agility.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Hazard suit",
+    "cost": 10,
+    "tp": 0,
+    "slots": 0,
+    "category": "Броня",
+    "kind": "wargear",
+    "description": "Носитель иммунен к свойствам Blaze (X+) и Rad-phage.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Mesh armour",
+    "cost": 40,
+    "tp": 0,
+    "slots": 0,
+    "category": "Броня",
+    "kind": "wargear",
+    "description": "Увеличивает Save на 1 при разрешении попаданий, полученных в ближнем бою.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Reflec shroud",
+    "cost": 25,
+    "tp": 1,
+    "slots": 0,
+    "category": "Броня",
+    "kind": "wargear",
+    "description": "Носитель считает AP любого Las, Plasma или Melta оружия '–' независимо от фактического AP.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Refractor field",
+    "cost": 50,
+    "tp": 2,
+    "slots": 0,
+    "category": "Броня",
+    "kind": "wargear",
+    "description": "Даёт непробиваемый спасбросок 5+. На натуральную 1 поле перегорает и нельзя использовать до конца боя. Можно сочетать с другой бронёй и полевой бронёй.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Bio-booster",
+    "cost": 25,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Первый раз за бой, когда носитель получает состояние Injured, снизьте Lethality ранящего оружия на 1. Если Lethality становится нулём, бросьте 2 кубика ранений вместо 1, и носитель выбирает, какой применить.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Drop rig",
+    "cost": 10,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Active или Suppressed боец в пределах 1\" от края площадки может выполнить Спуск (одиночное): сдвинуться до 3\" по горизонтали и до 12\" вертикально вниз.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Grapnel launcher",
+    "cost": 25,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Active-боец может выполнить Гарпун (двойное): сдвинуться до 12\" по прямой в любом направлении, заканчивая на более высоком уровне, чем начал.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Grav chute",
+    "cost": 30,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Если боец падает или прыгает вниз, он никогда не получает урон и никогда не становится Suppressed.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Medicae kit",
+    "cost": 20,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Если боец помогает другому на проверке Recovery, он бросает дополнительный кубик ранений и выбирает, какой оставить.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Photo-goggles",
+    "cost": 35,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Увеличивает X в правиле Visibility (X\") на 9\" и позволяет видеть сквозь дымовые облака. Если попало оружие Flash, боец получает –2 к проверке Initiative, чтобы не ослепнуть.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Photo-lumens",
+    "cost": 15,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Увеличивает X в правиле Visibility (X\") на 9\" для этого бойца. В этого бойца всегда можно целиться независимо от правила Visibility.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Respirator",
+    "cost": 15,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "При попадании оружия со свойством Gas боец получает непробиваемый спасбросок 5+ против него.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Servo-harness (partial)",
+    "cost": 100,
+    "tp": 2,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "+2 Strength и +1 Toughness (может превысить максимумы, но не постоянно). Снижает Movement и Initiative на 1. Нельзя сочетать с servo-claw или другой сервоупряжью.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Servo-harness (full)",
+    "cost": 130,
+    "tp": 3,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Все преимущества частичной сервоупряжи без отрицательных модификаторов.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Stimm-slug stash",
+    "cost": 25,
+    "tp": 0,
+    "slots": 0,
+    "category": "Личное снаряжение",
+    "kind": "wargear",
+    "description": "Раз за бой, в начале активации: +2 Movement, Strength и Toughness до следующей активации. Затем бросьте D6; на 1 боец получает попадание Str –, AP –, L1, которое автоматически ранит без спасбросков.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Focusing crystal (Las only)",
+    "cost": 25,
+    "tp": 1,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "Увеличивает AP оружия на 1 (AP – становится AP –1). Оружие также получает свойство Unstable.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Hotshot las pack (Las only)",
+    "cost": 25,
+    "tp": 1,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "Увеличивает Strength оружия на 1.Increases the weapon's Strength by 1.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Infra-sight",
+    "cost": 10,
+    "tp": 0,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "Можно стрелять по целям за маркерами Smoke. Увеличивает X в правиле Visibility (X\") на 9\" при использовании этого оружия.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Las-projector",
+    "cost": 20,
+    "tp": 1,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "Снижает бонус модели к спасброску брони за укрытие на 1, пока цель в Short Range оружия.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Mono-sight",
+    "cost": 20,
+    "tp": 0,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "Aimed Shot с этим оружием даёт +2 к броску попадания вместо +1.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Suspensors (* weapons only)",
+    "cost": 40,
+    "tp": 0,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "Оружие считается одной единицей при подсчёте, сколько оружия может нести боец, вместо двух.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Telescopic sight",
+    "cost": 20,
+    "tp": 1,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "Снижает бонус модели к спасброску брони за укрытие на 1, пока цель в Long Range оружия.",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Trazior grenade launcher",
+    "cost": 0,
+    "tp": null,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "24\"",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Trazior heavy stubber",
+    "cost": 0,
+    "tp": null,
+    "slots": 0,
+    "category": "Аксессуары для оружия",
+    "kind": "wargear",
+    "description": "40\"",
+    "upgrades": [],
+    "profiles": []
+  },
+  {
+    "name": "Dirt bike",
+    "cost": 35,
+    "tp": 0,
+    "slots": 0,
+    "category": "Транспорт",
+    "kind": "wargear",
+    "description": "Боец получает подтип Mounted и ставит Movement в 8\". При действии Dash добавляет 5\" к Movement вместо Initiative.",
+    "upgrades": [],
+    "profiles": []
+  }
+]

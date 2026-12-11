@@ -1,5 +1,10 @@
 /** Пути к статике справочника. В dev — прокси Vite, в сборке — относительно страницы. */
 
+export function tradingPostUrl() {
+  if (import.meta.env.DEV) return '/data/trading-post.json';
+  return new URL('./data/trading-post.json', window.location.href).href;
+}
+
 export function factionCatalogUrl(factionId: string) {
   const file = `factions/${encodeURIComponent(factionId)}.json`;
   if (import.meta.env.DEV) return `/data/${file}`;
