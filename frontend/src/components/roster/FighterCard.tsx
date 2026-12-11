@@ -30,6 +30,7 @@ import {
   type SkillAccessLevel,
 } from '@shared/catalog';
 import { DescribedSelect } from '@/components/roster/DescribedSelect';
+import { KeywordText } from '@/components/roster/KeywordText';
 import { FighterStatsTable } from '@/components/roster/FighterStatsTable';
 import { WeaponProfileTable } from '@/components/roster/WeaponProfileTable';
 import { applyStatAdjustments, fighterCost, weaponSlotMax, weaponSlotOverMessage, weaponSlotsUsed, type Equipment, type Fighter } from '@shared/roster';
@@ -437,7 +438,9 @@ export function FighterCard({
                   <div key={rule}>
                     <dt className="text-sm font-medium">{title}</dt>
                     {text ? (
-                      <dd className="text-xs leading-relaxed text-muted-foreground">{text}</dd>
+                      <dd className="text-xs leading-relaxed text-muted-foreground">
+                        <KeywordText text={text} />
+                      </dd>
                     ) : null}
                   </div>
                 );
@@ -499,7 +502,9 @@ export function FighterCard({
                     <p className="text-xs text-muted-foreground">Бесплатный навык специализации.</p>
                   ) : null}
                   {def?.text ? (
-                    <p className="text-xs leading-relaxed text-muted-foreground">{def.text}</p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      <KeywordText text={def.text} />
+                    </p>
                   ) : null}
                 </div>
               );
@@ -768,7 +773,9 @@ function GearRow({
       ) : null}
       {profiles.length > 0 ? <WeaponProfileTable profiles={profiles} /> : null}
       {!weapon && def?.description ? (
-        <p className="text-xs leading-relaxed text-muted-foreground">{def.description}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          <KeywordText text={def.description} />
+        </p>
       ) : null}
     </div>
   );

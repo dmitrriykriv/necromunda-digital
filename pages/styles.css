@@ -2293,6 +2293,10 @@ ul.rule-list li.sub {
     align-items: center;
 }
 
+.arb-actions-row > .arb-muted {
+    grid-column: 1 / -1;
+}
+
 .arb-xp-row {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

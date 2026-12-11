@@ -52,7 +52,11 @@ export function WeaponProfileTable({
                   : profile.traits.map((trait, index) => (
                       <span key={`${trait.name}-${index}`}>
                         {index > 0 ? ', ' : null}
-                        {print ? trait.name : <TraitTip name={trait.name} text={trait.text} />}
+                        <TraitTip
+                          name={trait.name}
+                          text={trait.text}
+                          className={print ? 'print:border-current print:text-inherit' : undefined}
+                        />
                       </span>
                     ))}
               </td>

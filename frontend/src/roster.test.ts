@@ -17,6 +17,7 @@ import {
   type FighterTypeDef,
 } from '@shared/catalog';
 import { fighterStatTip, weaponStatTip } from '@shared/statTips';
+import { splitTraitMentions, traitKey } from '@shared/weaponTraits';
 import {
   canAddFighters,
   canChangeFaction,
@@ -291,6 +292,19 @@ describe('roster math', () => {
     )).toEqual({ keys: ['BS', 'M'], values: ['4+', '6"'] });
     expect(roster.fighters[0].availability).toBe('recovery');
     expect(roster.fighters[0].injuries?.[0].name).toBe('Травма глаза');
+  });
+
+  it('keeps campaign tactics and drops a duplicate roll', () => {
+    const roster = normalizeRoster({
+      ...sample,
+      tactics: [
+        { id: 't1', roll: '11', name: 'Выстрел в упор', en: 'Point-blank Shot' },
+        { id: 't2', roll: '11', name: 'повтор', en: '' },
+        { id: '', roll: '23', name: 'Прилив адреналина', en: 'Adrenaline Surge' },
+      ],
+    });
+    expect(roster.tactics?.map((tactic) => tactic.roll)).toEqual(['11', '23']);
+    expect(roster.tactics?.[1].id).toBeTruthy();
   });
 
   it('treats stash as a soft credit cap', () => {
@@ -899,6 +913,24 @@ describe('stat tooltips', () => {
     expect(weaponStatTip('SR')).toMatch(/Short Range/);
     expect(weaponStatTip('S')).toMatch(/Strength/);
     expect(weaponStatTip('Оружие')).toBeUndefined();
+  });
+});
+
+describe('weapon trait keywords', () => {
+  it('marks trait names inside rules and keeps the longer name', () => {
+    const parts = splitTraitMentions(
+      'оружие получает Knockback (6+) и не имеет Blast или Rapid Fire (X). Lance-bomb остаётся lance.',
+    );
+    const traits = parts.filter((part) => part.kind === 'trait');
+    expect(traits.map((part) => part.label)).toEqual([
+      'Knockback (6+)',
+      'Blast',
+      'Rapid Fire (X)',
+      'Lance-bomb',
+      'lance',
+    ]);
+    expect(traitKey('Toxic (4+)')).toBe('toxin');
+    expect(parts.some((part) => part.kind === 'text' && part.value.includes('-bomb'))).toBe(false);
   });
 });
 

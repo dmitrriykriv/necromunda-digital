@@ -224,6 +224,62 @@
     { id: 'trade', name: 'Визит на Trading Post' },
     { id: 'train', name: 'Тренировка' }
   ];
+  var TACTICS = [
+    { roll: '11', name: 'Выстрел в упор', en: 'Point-blank Shot',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'Выберите одно оружие бойца без свойств Heavy или Blast (3"/5"). На эту активацию оружие получает свойство Light.' },
+    { roll: '13', name: 'Тайник', en: 'Hidden Stash',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'В эту активацию боец может выполнить Reload как свободное действие.' },
+    { roll: '15', name: 'Подавляющий огонь', en: 'Suppressing Fire',
+      when: 'После того как дружественный боец разрешил дальнюю атаку.',
+      effect: 'Цель становится Suppressed независимо от попадания. Навыки не могут это предотвратить.' },
+    { roll: '21', name: 'Всплеск отваги', en: 'Burst of Courage',
+      when: 'Перед проверкой Bottle.',
+      effect: 'Проверка Bottle автоматически успешна; кубики не бросаются.' },
+    { roll: '23', name: 'Прилив адреналина', en: 'Adrenaline Surge',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'Боец может выполнить одно дополнительное действие в эту активацию.' },
+    { roll: '25', name: 'Отчаянное усилие', en: 'Desperate Effort',
+      when: 'Когда ваша очередь выбрать бойца для активации.',
+      effect: 'Активируйте дружественного бойца, как будто у него есть маркер Ready. В конце активации он становится Suppressed и получает попадание Str –, AP –, L1, которое автоматически ранит и нельзя предотвратить или спасти.' },
+    { roll: '31', name: 'Букет гранат', en: 'Grenade Bouquet',
+      when: 'Когда дружественный боец атакует гранатой Blast (3"/5"), до броска попадания.',
+      effect: 'Разрешите три отдельные дальние атаки по одной и той же модели. Все они автоматически рассеиваются; после этого оружие садится.' },
+    { roll: '33', name: 'Быстрый финиш', en: 'Quick Finish',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'В эту активацию боец может выполнить Coup de Grâce как свободное действие.' },
+    { roll: '35', name: 'Беспощадный убийца', en: 'Remorseless Killer',
+      when: 'Когда дружественный боец выполняет Coup de Grâce, до броска кубиков.',
+      effect: 'Вражеский боец автоматически выходит из боя; кубики не бросаются.' },
+    { roll: '41', name: 'Последний вздох', en: 'Last Gasp',
+      when: 'Когда дружественного бойца выводят из боя, до снятия.',
+      effect: 'Боец может сразу выполнить Shoot или Fight независимо от статуса, затем снимается.' },
+    { roll: '43', name: 'Громовой натиск', en: 'Thundering Charge',
+      when: 'Когда дружественный боец объявляет Charge, до броска дистанции.',
+      effect: 'Бросьте два D6 вместо одного и выберите, какой добавить к Movement.' },
+    { roll: '45', name: 'Цепная атака', en: 'Chain Attack',
+      when: 'Когда дружественный боец разрешил Fight и больше не Engaged.',
+      effect: 'Боец может сразу выполнить Charge как свободное действие, даже если уже Charged в эту активацию, двигаясь D6+2".' },
+    { roll: '51', name: 'Открывающий залп', en: 'Opening Volley',
+      when: 'В начале первого раунда, до первого броска за Priority.',
+      effect: 'Дружественный боец может сразу выполнить Shoot. Это не снимает его маркер Ready.' },
+    { roll: '53', name: '«Ты!»', en: '"You!"',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'Выберите вражеского бойца; активирующийся получает +1 к броскам на ранение против него до конца боя, но должен целиться в этого бойца любым действием против врага, пока тот на поле.' },
+    { roll: '55', name: 'Быстрое исцеление', en: 'Rapid Healing',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'Боец сразу восстанавливает Wound, потерянный ранее в бою.' },
+    { roll: '61', name: 'Безрассудная атака', en: 'Reckless Attack',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'Увеличьте Weapon Skill бойца на +1 на эту активацию. До его следующей активации все вражеские бойцы считаются имеющими WS 2+, пока целятся в него.' },
+    { roll: '63', name: 'Беглый огонь', en: 'Rapid Fire',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'В эту активацию боец может выполнить Shoot как свободное действие.' },
+    { roll: '65', name: 'Перекрёстный огонь', en: 'Crossfire',
+      when: 'Когда дружественный боец активируется, до любого действия.',
+      effect: 'Если боец делает дальнюю атаку против врага, которого уже целил другой дружественный боец в этом раунде, атака автоматически попадает. Бросок попадания всё равно делается ради свойств оружия.' }
+  ];
   var TRIUMPHS = [
     { id: 'dominator', name: 'Доминатор', en: 'Dominator', field: 'territories', label: 'территорий' },
     { id: 'slaughterer', name: 'Мясник', en: 'Slaughterer', field: 'ooa', label: 'Out of Action' },
@@ -1465,6 +1521,12 @@
           '<select class="mh-select" data-action-player="' + p.id + '" data-action-id="' + item.id + '" data-field="action">' +
             optionList(ACTIONS.map(function (a) { return { value: a.id, label: a.name }; }), item.action, '— действие —') + '</select>' +
           '<button type="button" class="arb-icon" data-act="remove-action" data-player="' + p.id + '" data-id="' + item.id + '" title="Убрать">×</button>' +
+          (item.action === 'work' ? '<span class="arb-muted">+15 кр. в запас за этого бойца</span>' : '') +
+          (item.action === 'tactics'
+            ? (item.tactic
+              ? tacticChip(item.tactic)
+              : '<button type="button" class="mh-btn mh-btn-ghost" data-act="roll-tactic" data-player="' + p.id + '" data-id="' + item.id + '">Бросить D66</button>')
+            : '') +
           '</div>';
       });
       html += '<button type="button" class="mh-btn mh-btn-ghost" data-act="add-action" data-id="' + p.id + '">Добавить действие</button></div>';
@@ -1750,7 +1812,9 @@
             id: item.id,
             playerId: playerId,
             fighter: item.fighter || '',
-            action: item.action || ''
+            action: item.action || '',
+            stash: Number(item.stash) || 0,
+            tactic: item.tactic || ''
           });
         });
       });
@@ -1906,7 +1970,9 @@
         state.actions[key][item.playerId].push({
           id: item.id,
           fighter: item.fighter || '',
-          action: item.action || ''
+          action: item.action || '',
+          stash: Number(item.stash) || 0,
+          tactic: item.tactic || ''
         });
       });
       state.battles[key] = (cycle.battles || []).map(unpackBattle);
@@ -2216,6 +2282,130 @@
       return false;
     }
     hoard.credits -= amount;
+    return true;
+  }
+
+  function tacticKey(roll) {
+    var n = Number(roll);
+    if (!validD66(n)) return '';
+    var ones = n % 10;
+    var base = ones <= 2 ? 1 : ones <= 4 ? 3 : 5;
+    return String(Math.floor(n / 10) * 10 + base);
+  }
+
+  function tacticByRoll(roll) {
+    var key = tacticKey(roll);
+    for (var i = 0; i < TACTICS.length; i++) {
+      if (TACTICS[i].roll === key) return TACTICS[i];
+    }
+    return null;
+  }
+
+  function tacticLabel(roll) {
+    var tactic = tacticByRoll(roll);
+    return tactic ? tactic.roll + ' ' + tactic.name : String(roll || '');
+  }
+
+  function tacticTip(card) {
+    if (!card || !card.when || !card.effect) return '';
+    return 'Момент: ' + card.when + ' Эффект: ' + card.effect;
+  }
+
+  function tacticChip(roll, name) {
+    var card = tacticByRoll(roll);
+    var label = (card ? card.roll : roll) + ' ' + (name || (card && card.name) || '');
+    var tip = tacticTip(card);
+    if (!tip) return esc(label);
+    return '<span class="trait" tabindex="0" data-tip="' + esc(tip) + '">' + esc(label.trim()) + '</span>';
+  }
+
+  function releaseTactic(player, item) {
+    if (!item || !item.tactic || item.action === 'tactics') return;
+    var roll = item.tactic;
+    item.tactic = '';
+    var roster = rosterOf(player);
+    if (!roster) return;
+    roster.tactics = (roster.tactics || []).filter(function (tactic) { return tactic.roll !== roll; });
+    if (!roster.tactics.length) delete roster.tactics;
+    saveRosterCopy(player);
+  }
+
+  function grantTactic(player, item) {
+    if (!item || item.action !== 'tactics' || item.tactic) return;
+    if (!player.rosterFile) {
+      setSaveNote('Нет копии ростера — тактику некуда записать.');
+      return;
+    }
+    if (!rosterOf(player)) {
+      loadRosterDetails(player.rosterFile).then(function () { grantTactic(player, item); });
+      return;
+    }
+    var roster = rosterOf(player);
+    var owned = {};
+    (roster.tactics || []).forEach(function (tactic) { owned[tactic.roll] = true; });
+    var found = null;
+    var guard = 0;
+    while (!found && guard < 24) {
+      var rolled = tacticByRoll(rollD66());
+      if (rolled && !owned[rolled.roll]) found = rolled;
+      guard += 1;
+    }
+    if (!found) {
+      setSaveNote('У банды уже есть все тактики таблицы.');
+      return;
+    }
+    if (!roster.tactics) roster.tactics = [];
+    roster.tactics.push({ id: uid('t'), roll: found.roll, name: found.name, en: found.en });
+    item.tactic = found.roll;
+    saveRosterCopy(player);
+    setSaveNote('Тактика «' + found.name + '» добавлена в запас.');
+    if (currentPage() === 'actions' || currentPage() === 'fighters') renderPage(currentPage());
+  }
+
+  var WORK_PAY = 15;
+  var WORK_CAP = 5;
+
+  function workPaidCount(playerId, exceptId) {
+    return actionsFor(playerId).filter(function (item) {
+      return item.id !== exceptId && item.action === 'work' && Number(item.stash) > 0;
+    }).length;
+  }
+
+  function syncWorkStash(player, item) {
+    var shouldPay = item.action === 'work' && !!item.fighter;
+    var paid = Number(item.stash) || 0;
+    if (shouldPay === !!paid) return true;
+    if (!player.rosterFile) {
+      setSaveNote('Нет копии ростера — 15 кр. некуда положить.');
+      return false;
+    }
+    if (!rosterOf(player)) {
+      loadRosterDetails(player.rosterFile).then(function () {
+        if (!syncWorkStash(player, item)) {
+          item.action = '';
+          item.stash = 0;
+        }
+        if (currentPage() === 'actions') renderActions();
+      });
+      return true;
+    }
+    if (shouldPay) {
+      if (workPaidCount(player.id, item.id) >= WORK_CAP) {
+        setSaveNote('Работать территорию могут не больше пяти бойцов.');
+        return false;
+      }
+      gainHoard(player, WORK_PAY);
+      item.stash = WORK_PAY;
+      syncPlayerEconomy(player);
+      saveRosterCopy(player);
+      setSaveNote('В запас добавлено 15 кр. за работу территории.');
+      return true;
+    }
+    if (!spendHoard(player, paid)) return false;
+    item.stash = 0;
+    syncPlayerEconomy(player);
+    saveRosterCopy(player);
+    setSaveNote('15 кр. за работу территории сняты с запаса.');
     return true;
   }
 
@@ -2737,6 +2927,10 @@
           ' кр.</span><button type="button" class="arb-icon" data-act="hoard-drop" data-player="' + player.id +
           '" data-index="' + index + '" title="Убрать">×</button></div>';
       });
+      var tactics = roster.tactics || [];
+      html += '<p><strong>Тактики:</strong> ' + (tactics.length
+        ? tactics.map(function (tactic) { return tacticChip(tactic.roll, tactic.name); }).join(' · ')
+        : 'пока нет') + '</p>';
       html += '<div class="arb-actions-row arb-item-row">' + gearSelect(player, roster.faction) +
         '<input class="mh-input" data-draft="item-name" data-player="' + player.id +
         '" placeholder="Своё название"><input class="mh-input" data-draft="item-cost" data-player="' + player.id +
@@ -2852,6 +3046,14 @@
 
   function handleRosterAct(btn) {
     var act = btn.getAttribute('data-act');
+    if (act === 'roll-tactic') {
+      var tacticPlayer = playerById(btn.getAttribute('data-player'));
+      var tacticItem = tacticPlayer && actionsFor(tacticPlayer.id).find(function (entry) {
+        return entry.id === btn.getAttribute('data-id');
+      });
+      if (tacticPlayer && tacticItem) grantTactic(tacticPlayer, tacticItem);
+      return true;
+    }
     if (act === 'roll-injury') {
       var box = btn.closest('[data-fighter-box]');
       var injuryInput = box && box.querySelector('[data-draft="injury"]');
@@ -3108,6 +3310,21 @@
     if (act === 'remove-action') {
       var pid = btn.getAttribute('data-player');
       var list = actionsFor(pid);
+      var removed = list.find(function (a) { return a.id === btn.getAttribute('data-id'); });
+      if (removed && removed.tactic) {
+        removed.action = '';
+        releaseTactic(playerById(pid), removed);
+      }
+      if (removed && Number(removed.stash) > 0) {
+        var keptFighter = removed.fighter;
+        removed.action = '';
+        removed.fighter = '';
+        if (!syncWorkStash(playerById(pid), removed)) {
+          removed.action = 'work';
+          removed.fighter = keptFighter;
+          return;
+        }
+      }
       state.actions[cycleKey()][pid] = list.filter(function (a) { return a.id !== btn.getAttribute('data-id'); });
       renderActions();
       renderSummary();
@@ -3312,7 +3529,18 @@
     var actPlayer = el.getAttribute('data-action-player');
     if (actPlayer) {
       var item = actionsFor(actPlayer).find(function (a) { return a.id === el.getAttribute('data-action-id'); });
-      if (item) item[el.getAttribute('data-field')] = el.value;
+      if (item) {
+        var actionField = el.getAttribute('data-field');
+        var previous = item[actionField];
+        item[actionField] = el.value;
+        if (actionField === 'action') releaseTactic(playerById(actPlayer), item);
+        if ((actionField === 'action' || actionField === 'fighter') && !syncWorkStash(playerById(actPlayer), item)) {
+          item[actionField] = previous;
+          el.value = previous;
+        } else if (actionField === 'action') {
+          renderActions();
+        }
+      }
       renderSummary();
     }
     scheduleSave();
@@ -3374,7 +3602,10 @@
     var actPlayer = el.getAttribute('data-action-player');
     if (actPlayer && el.getAttribute('data-field') === 'fighter') {
       var item = actionsFor(actPlayer).find(function (a) { return a.id === el.getAttribute('data-action-id'); });
-      if (item) item.fighter = el.value;
+      if (item) {
+        item.fighter = el.value;
+        syncWorkStash(playerById(actPlayer), item);
+      }
     }
     scheduleSave();
   });

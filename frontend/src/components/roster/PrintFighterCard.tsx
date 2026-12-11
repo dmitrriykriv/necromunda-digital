@@ -14,7 +14,9 @@ import {
 } from '@shared/catalog';
 import { applyStatAdjustments, fighterCost, type Equipment, type Fighter, type Roster } from '@shared/roster';
 import { FighterStatsTable } from '@/components/roster/FighterStatsTable';
+import { KeywordText } from '@/components/roster/KeywordText';
 import { WeaponProfileTable } from '@/components/roster/WeaponProfileTable';
+import { traitKey, traitsMentioned } from '@shared/weaponTraits';
 
 export function PrintFighterCard({
   fighter,
@@ -38,11 +40,26 @@ export function PrintFighterCard({
     allProfiles.push(...profiles);
     return { item, def, extras, profiles };
   });
-  const traits = uniqueTraits(allProfiles);
   const stats = type?.stats ? applyStatAdjustments(type.stats, fighter.adjustments) : undefined;
   const specialRules = typeSpecialRules(type);
   const weaponBlocks = gearBlocks.filter(({ def, item }) => isWeaponItem(def, item));
   const wargearBlocks = gearBlocks.filter(({ def, item }) => !isWeaponItem(def, item));
+  const profileTraits = uniqueTraits(allProfiles);
+  const mentionedKeys = new Set(profileTraits.map((trait) => traitKey(trait.name)));
+  const mentioned = [
+    ...specialRules,
+    ...fighter.skills.map((name) => findSkill(name)?.text ?? ''),
+    ...wargearBlocks.map(({ def }) => def?.description ?? ''),
+  ].flatMap((text) => traitsMentioned(text));
+  const traits = [
+    ...profileTraits,
+    ...mentioned.filter((trait) => {
+      const key = traitKey(trait.name);
+      if (mentionedKeys.has(key)) return false;
+      mentionedKeys.add(key);
+      return true;
+    }),
+  ];
 
   return (
     <article className="print-card">
@@ -103,7 +120,11 @@ export function PrintFighterCard({
               return (
                 <div key={name}>
                   <dt>{skillLabel(name)}</dt>
-                  {def?.text ? <dd>{def.text}</dd> : null}
+                  {def?.text ? (
+                    <dd>
+                      <KeywordText text={def.text} />
+                    </dd>
+                  ) : null}
                 </div>
               );
             })}
@@ -120,7 +141,11 @@ export function PrintFighterCard({
               return (
                 <div key={rule}>
                   <dt>{title}</dt>
-                  {text ? <dd>{text}</dd> : null}
+                  {text ? (
+                    <dd>
+                      <KeywordText text={text} />
+                    </dd>
+                  ) : null}
                 </div>
               );
             })}
@@ -217,7 +242,9 @@ function PrintGearBlock({
         <WeaponProfileTable profiles={profiles} variant="print" />
       )}
       {showDescription && def?.description ? (
-        <p className="print-desc">{def.description}</p>
+        <p className="print-desc">
+          <KeywordText text={def.description} />
+        </p>
       ) : null}
       {showDescription && !def && !profiles.length ? (
         <p className="print-empty">Нет описания в каталоге этой банды.</p>

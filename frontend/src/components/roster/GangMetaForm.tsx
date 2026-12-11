@@ -1,8 +1,34 @@
 import { canChangeFaction, campaignWealth, FACTIONS, hoardCredits } from '@shared/roster';
+import type { GangTactic } from '@shared/roster';
+import { coreGangTactic } from '@shared/tactics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useRosterStore } from '@/store/rosterStore';
+
+function TacticLine({ tactic }: { tactic: GangTactic }) {
+  const card = coreGangTactic(tactic.roll);
+  const label = `${tactic.roll} · ${tactic.name}${tactic.en ? ` (${tactic.en})` : ''}`;
+  if (!card) return <li>{label}</li>;
+  return (
+    <li className="group relative w-fit">
+      <span
+        tabIndex={0}
+        className="cursor-help border-b border-dotted border-muted-foreground"
+      >
+        {label}
+      </span>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-30 mt-1 hidden w-80 rounded-md border border-border border-l-primary bg-[#161922] p-2 text-left text-xs font-normal leading-snug text-foreground shadow-lg group-hover:block group-focus-within:block"
+      >
+        <span className="text-muted-foreground">Момент. </span>
+        {card.when} <span className="text-muted-foreground">Эффект. </span>
+        {card.effect}
+      </span>
+    </li>
+  );
+}
 
 export function GangMetaForm() {
   const roster = useRosterStore((state) => state.roster);
@@ -94,6 +120,16 @@ export function GangMetaForm() {
               ))}
             </ul>
           )}
+        </div>
+      ) : null}
+      {roster.tactics?.length ? (
+        <div className="sm:col-span-2 lg:col-span-4 text-sm">
+          <p className="font-medium">Тактики кампании</p>
+          <ul className="mt-1 text-muted-foreground">
+            {roster.tactics.map((tactic) => (
+              <TacticLine key={tactic.id} tactic={tactic} />
+            ))}
+          </ul>
         </div>
       ) : null}
       <label className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">

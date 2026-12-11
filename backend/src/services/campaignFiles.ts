@@ -312,6 +312,8 @@ function normalizeAction(raw: Partial<CampaignCycleAction>): CampaignCycleAction
     playerId,
     fighter: text(raw.fighter, 80),
     action: text(raw.action, 40),
+    stash: whole(raw.stash, 0, 100, 0),
+    tactic: text(raw.tactic, 8),
   };
 }
 

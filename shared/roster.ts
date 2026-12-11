@@ -57,6 +57,13 @@ export type GangHoard = {
   items: Equipment[];
 };
 
+export type GangTactic = {
+  id: string;
+  roll: string;
+  name: string;
+  en: string;
+};
+
 export type Roster = {
   id: string;
   name: string;
@@ -69,6 +76,8 @@ export type Roster = {
   fighters: Fighter[];
   /** Склад кампании. Лимит сборки остаётся в stash. */
   hoard?: GangHoard;
+  /** Тактики банды, добытые в кампании. */
+  tactics?: GangTactic[];
   updatedAt: string;
 };
 
@@ -257,6 +266,7 @@ export function snapshotRoster(roster: Roster): Roster {
           })),
         }
       : undefined,
+    tactics: roster.tactics?.map((tactic) => ({ ...tactic })),
     fighters: (roster.fighters ?? []).map(snapshotFighter),
   };
 }
@@ -539,6 +549,24 @@ function normalizeGearList(raw: Equipment[] | undefined): Equipment[] {
   }));
 }
 
+function normalizeTactics(raw: GangTactic[] | undefined): GangTactic[] {
+  const seen = new Set<string>();
+  const list: GangTactic[] = [];
+  for (const tactic of raw ?? []) {
+    const roll = String(tactic?.roll ?? '').trim();
+    const name = String(tactic?.name ?? '').trim();
+    if (!roll || !name || seen.has(roll)) continue;
+    seen.add(roll);
+    list.push({
+      id: tactic.id || uid('t'),
+      roll,
+      name,
+      en: String(tactic.en ?? '').trim(),
+    });
+  }
+  return list;
+}
+
 function normalizeHoard(raw: GangHoard | undefined): GangHoard | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   return {
@@ -582,6 +610,9 @@ export function normalizeRoster(data: Partial<Roster>): Roster {
   const hoard = normalizeHoard(data.hoard);
   if (hoard) roster.hoard = hoard;
   else delete roster.hoard;
+  const tactics = normalizeTactics(data.tactics);
+  if (tactics.length) roster.tactics = tactics;
+  else delete roster.tactics;
   return roster;
 }
 
@@ -621,6 +652,7 @@ export function rosterFingerprint(roster: Roster): string {
     reputation: roster.reputation,
     stash: roster.stash,
     hoard: roster.hoard,
+    tactics: roster.tactics,
     fighters: roster.fighters,
   });
 }
