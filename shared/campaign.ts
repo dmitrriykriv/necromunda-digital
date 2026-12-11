@@ -50,6 +50,57 @@ export type CampaignTypes = {
 /** Только списки, которые арбитр изменил. Остальные берутся из кода страницы. */
 export type CampaignNames = Record<string, string[]>;
 
+export type CampaignMissionSide = {
+  custom: string[];
+  random: string[];
+  randomCount: number;
+  customNeed: number;
+};
+
+export type CampaignMissionWave = {
+  roll: number;
+  ids: string[];
+};
+
+export type CampaignMissionReinforce = {
+  size: number;
+  deck: string[];
+  left: string[];
+  waves: CampaignMissionWave[];
+};
+
+/** Снимок генератора миссий, привязанный к одному бою. */
+export type CampaignMission = {
+  summary: string;
+  mode: 'campaign' | 'skirmish';
+  nameA: string;
+  nameB: string;
+  rosterFileA: string;
+  rosterFileB: string;
+  challenger: 'A' | 'B';
+  attacker: '' | 'A' | 'B';
+  attackerNote: string;
+  deployment: number;
+  objective: number;
+  crew: number;
+  d3A: number;
+  d3B: number;
+  sideA: number;
+  sideB: number;
+  extraJobs: boolean;
+  sideA2: number;
+  sideB2: number;
+  visibility: string;
+  tunnel: boolean;
+  genMode: 'guide' | 'tables' | 'all';
+  crewCustomA: string[];
+  crewCustomB: string[];
+  dealtA: CampaignMissionSide | null;
+  dealtB: CampaignMissionSide | null;
+  reinforceA: CampaignMissionReinforce | null;
+  reinforceB: CampaignMissionReinforce | null;
+};
+
 export type CampaignCycleEvent = {
   playerId: string;
   targetId: string;
@@ -63,6 +114,7 @@ export type CampaignCycleEvent = {
   stakePriorId: string;
   stakePriorStatus: string;
   stakePriorOwnerId: string;
+  mission?: CampaignMission | null;
 };
 
 export type CampaignCycleAction = {
@@ -89,6 +141,7 @@ export type CampaignBattle = {
   stakePriorId: string;
   stakePriorStatus: string;
   stakePriorOwnerId: string;
+  mission?: CampaignMission | null;
 };
 
 export type CampaignCycle = {

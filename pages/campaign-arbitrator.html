@@ -611,7 +611,7 @@
   function eventFilled(ev) {
     if (!ev) return false;
     return !!(ev.targetId || ev.stakeId || ev.challenge || ev.opponentId || ev.result ||
-      ev.notes || Number(ev.ooa) || ev.sideJob);
+      ev.notes || Number(ev.ooa) || ev.sideJob || ev.mission);
   }
 
   function isShort() {
@@ -666,7 +666,7 @@
     if (!battle) return false;
     return !!(battle.challengerId || battle.responderId || battle.stakeId || battle.challenge || battle.result ||
       battle.challengerNotes || battle.responderNotes || Number(battle.challengerOoa) || Number(battle.responderOoa) ||
-      battle.challengerSideJob || battle.responderSideJob);
+      battle.challengerSideJob || battle.responderSideJob || battle.mission);
   }
 
   function cycleHasData(n) {
@@ -725,7 +725,8 @@
         notes: '',
         stakePriorId: '',
         stakePriorStatus: '',
-        stakePriorOwnerId: ''
+        stakePriorOwnerId: '',
+        mission: null
       };
     }
     return state.events[key][playerId];
@@ -807,8 +808,40 @@
       responderNotes: '',
       stakePriorId: '',
       stakePriorStatus: '',
-      stakePriorOwnerId: ''
+      stakePriorOwnerId: '',
+      mission: null
     };
+  }
+
+  function missionBar(kind, id, record) {
+    var mission = record && record.mission;
+    var summary = mission && mission.summary ? mission.summary : '';
+    return '<div class="arb-mission"><button type="button" class="mh-btn mh-btn-ghost" data-act="open-mission" data-kind="' +
+      kind + '" data-id="' + esc(id) + '">' + (summary ? 'Открыть миссию' : 'Сгенерировать миссию') +
+      '</button>' + (summary ? '<p class="mh-hint">' + esc(summary) + '</p>' : '') + '</div>';
+  }
+
+  function openMission(kind, id) {
+    if (!state.id) {
+      setSaveNote('Сначала сохраните кампанию.');
+      return;
+    }
+    var other = '';
+    if (kind === 'event') {
+      var ev = eventFor(id);
+      other = ev.opponentId || ev.targetId;
+    } else {
+      var battle = battleById(id);
+      other = battle && battle.challengerId && battle.responderId;
+    }
+    if (!other) {
+      setSaveNote('Укажите обе банды в этом событии.');
+      return;
+    }
+    var url = 'mission-helper.html?campaign=' + encodeURIComponent(state.id) +
+      '&cycle=' + encodeURIComponent(cycleKey()) +
+      '&slot=' + encodeURIComponent(kind + ':' + id);
+    saveCampaign(true).then(function () { window.open(url, '_blank'); });
   }
 
   function battleById(id) {
@@ -1349,7 +1382,7 @@
             { value: '1', label: 'Выполнено' }
           ], ev.sideJob ? '1' : '0', false) + '</select></div>' +
         '<div><label class="mh-who">Заметка</label><input class="mh-input" data-event="' + p.id + '" data-field="notes" value="' + esc(ev.notes) + '" placeholder="Кратко"></div>' +
-        '</div></div>';
+        '</div>' + missionBar('event', p.id, ev) + '</div>';
     });
     box.innerHTML = html;
   }
@@ -1382,6 +1415,7 @@
           ], battle.result, '— не играли —') + '</select></div>' +
         '</div>' +
         '<div class="arb-battle-sides">' + sideBlock(battle, 'challenger') + sideBlock(battle, 'responder') + '</div>' +
+        missionBar('battle', battle.id, battle) +
         '</div>';
     });
     var taken = takenInBattles('');
@@ -1670,7 +1704,8 @@
       responderNotes: battle.responderNotes || '',
       stakePriorId: battle.stakePriorId || '',
       stakePriorStatus: battle.stakePriorStatus || '',
-      stakePriorOwnerId: battle.stakePriorOwnerId || ''
+      stakePriorOwnerId: battle.stakePriorOwnerId || '',
+      mission: battle.mission || null
     };
   }
 
@@ -1702,10 +1737,11 @@
           notes: ev.notes || '',
           stakePriorId: ev.stakePriorId || '',
           stakePriorStatus: ev.stakePriorStatus || '',
-          stakePriorOwnerId: ev.stakePriorOwnerId || ''
+          stakePriorOwnerId: ev.stakePriorOwnerId || '',
+          mission: ev.mission || null
         };
       }).filter(function (ev) {
-        return ev.targetId || ev.stakeId || ev.challenge || ev.opponentId || ev.result || ev.notes || ev.ooa || ev.sideJob;
+        return ev.targetId || ev.stakeId || ev.challenge || ev.opponentId || ev.result || ev.notes || ev.ooa || ev.sideJob || ev.mission;
       });
       var actions = [];
       Object.keys(actBag).forEach(function (playerId) {
@@ -1860,7 +1896,8 @@
           notes: ev.notes || '',
           stakePriorId: ev.stakePriorId || '',
           stakePriorStatus: ev.stakePriorStatus || '',
-          stakePriorOwnerId: ev.stakePriorOwnerId || ''
+          stakePriorOwnerId: ev.stakePriorOwnerId || '',
+          mission: ev.mission || null
         };
       });
       state.actions[key] = {};
@@ -3116,7 +3153,38 @@
       state.cycle = next;
       renderPage(currentPage());
     }
+    if (act === 'open-mission') {
+      openMission(btn.getAttribute('data-kind'), btn.getAttribute('data-id'));
+      return;
+    }
     scheduleSave();
+  });
+
+  window.addEventListener('message', function (event) {
+    if (event.origin !== location.origin) return;
+    var data = event.data;
+    if (!data || data.type !== 'necromunda-mission' || data.campaign !== state.id || !data.mission) return;
+    var key = String(data.cycle);
+    var slot = String(data.slot || '');
+    if (slot.indexOf('event:') === 0) {
+      var playerId = slot.slice(6);
+      if (!state.events[key]) state.events[key] = {};
+      if (!state.events[key][playerId]) {
+        state.events[key][playerId] = {
+          targetId: '', stakeId: '', challenge: '', opponentId: '', result: '', ooa: 0, sideJob: false,
+          notes: '', stakePriorId: '', stakePriorStatus: '', stakePriorOwnerId: '', mission: null
+        };
+      }
+      state.events[key][playerId].mission = data.mission;
+    } else if (slot.indexOf('battle:') === 0) {
+      var battleId = slot.slice(7);
+      var list = state.battles[key] || [];
+      var battle = list.find(function (item) { return item.id === battleId; });
+      if (battle) battle.mission = data.mission;
+    } else return;
+    scheduleSave();
+    setSaveNote('Миссия сохранена в событии.');
+    if (currentPage() === 'events' && cycleKey() === key) renderCycle();
   });
 
   document.querySelector('.arb-main').addEventListener('toggle', function (e) {

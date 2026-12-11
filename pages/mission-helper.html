@@ -28,6 +28,8 @@
         <button type="button" class="mh-btn mh-btn-primary" id="btn-roll-all">Случайный набор</button>
         <button type="button" class="mh-btn mh-btn-ghost" id="btn-reset">Сбросить</button>
         <button type="button" class="mh-btn mh-btn-ghost" id="btn-print">Печать листа</button>
+        <button type="button" class="mh-btn mh-btn-primary" id="btn-save-event" hidden>Сохранить в событие</button>
+        <span class="mh-hint" id="mission-save-note"></span>
         <div class="mh-modes" role="radiogroup" aria-label="Режим генерации">
             <label title="Лист без результатов: все броски по таблицам и внутри сценария — за столом">
                 <input type="radio" name="gen-mode" value="guide">
@@ -59,8 +61,20 @@
                     </select>
                 </div>
                 <div class="mh-field">
+                    <div class="mh-field-head"><label for="rosterA">Ростер банды A</label></div>
+                    <select class="mh-select" id="rosterA" aria-label="Ростер банды A">
+                        <option value="">— без ростера —</option>
+                    </select>
+                </div>
+                <div class="mh-field">
                     <div class="mh-field-head"><label for="nameA">Банда A</label></div>
                     <input class="mh-input" id="nameA" type="text" maxlength="80" placeholder="Название или игрок A">
+                </div>
+                <div class="mh-field">
+                    <div class="mh-field-head"><label for="rosterB">Ростер банды B</label></div>
+                    <select class="mh-select" id="rosterB" aria-label="Ростер банды B">
+                        <option value="">— без ростера —</option>
+                    </select>
                 </div>
                 <div class="mh-field">
                     <div class="mh-field-head"><label for="nameB">Банда B</label></div>
@@ -160,6 +174,7 @@
                         </select>
                     </div>
                 </div>
+                <div id="crew-boards"></div>
             </div>
 
             <div class="mh-group">
@@ -342,9 +357,21 @@
     visibility: 'none',
     tunnel: false,
     genMode: 'tables',
+    rosterFileA: '',
+    rosterFileB: '',
+    linkedNameA: '',
+    linkedNameB: '',
   };
 
   const state = { ...DEFAULTS, locks: {} };
+  state.rosterA = null;
+  state.rosterB = null;
+  state.loadedFileA = '';
+  state.loadedFileB = '';
+  state.crewCustom = { A: [], B: [] };
+  state.crewDealt = { A: null, B: null };
+  state.reinforce = { A: null, B: null };
+  state.rosterChoices = [];
 
   const $ = (id) => document.getElementById(id);
 
@@ -394,6 +421,370 @@
   function gangName(side) {
     const raw = side === 'A' ? state.nameA.trim() : state.nameB.trim();
     return raw || ('Банда ' + side);
+  }
+
+  function shuffle(list) {
+    const next = list.slice();
+    for (let i = next.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const swap = next[i];
+      next[i] = next[j];
+      next[j] = swap;
+    }
+    return next;
+  }
+
+  function isPet(fighter) {
+    return (fighter.subtypes || []).some((item) => /\bPet\b/i.test(item));
+  }
+
+  function benchReason(fighter) {
+    if (isPet(fighter)) return 'питомец, выходит с владельцем';
+    if (fighter.availability === 'recovery') return 'In Recovery';
+    if (fighter.availability === 'critical') return 'критическое ранение';
+    if (fighter.availability === 'captured') return 'в плену';
+    return '';
+  }
+
+  function rosterFighters(roster) {
+    return ((roster && roster.fighters) || []).map((fighter, index) => ({
+      ...fighter,
+      id: fighter.id || ('i' + index),
+    }));
+  }
+
+  function crewSpec(side) {
+    if (!CREW[state.crew]) return null;
+    const die = side === 'A' ? Number(state.d3A) : Number(state.d3B);
+    if (state.crew === 1) {
+      return { kind: 'hybrid', custom: 3, random: die, customNeedsDie: false, randomNeedsDie: !die, reinforcements: 5 };
+    }
+    if (state.crew === 2) return { kind: 'custom', custom: 10, random: 0, customNeedsDie: false, randomNeedsDie: false, reinforcements: 0 };
+    if (state.crew === 3) return { kind: 'hybrid', custom: 3, random: 4, customNeedsDie: false, randomNeedsDie: false, reinforcements: 0 };
+    if (state.crew === 4) {
+      if (!state.attacker) {
+        return { kind: 'pending', custom: 0, random: 0, customNeedsDie: false, randomNeedsDie: false, reinforcements: 0,
+          note: 'Сначала определите атакующего: у него Hybrid (4+4), у защитника Custom (3) и подкрепления (7), D3 каждый раунд.' };
+      }
+      if (side === state.attacker) {
+        return { kind: 'hybrid', custom: 4, random: 4, customNeedsDie: false, randomNeedsDie: false, reinforcements: 0 };
+      }
+      return { kind: 'custom', custom: 3, random: 0, customNeedsDie: false, randomNeedsDie: false, reinforcements: 7 };
+    }
+    if (state.crew === 5) return { kind: 'custom', custom: 5, random: 0, customNeedsDie: false, randomNeedsDie: false, reinforcements: 0 };
+    if (state.crew === 6) return { kind: 'hybrid', custom: die, random: 5, customNeedsDie: !die, randomNeedsDie: false, reinforcements: 0 };
+    return null;
+  }
+
+  function rollSideDie(side) {
+    const n = d3();
+    if (side === 'A') state.d3A = n;
+    else state.d3B = n;
+    return n;
+  }
+
+  function eligibleFighters(roster) {
+    return rosterFighters(roster).filter((fighter) => !benchReason(fighter));
+  }
+
+  function dealCustom(side) {
+    let spec = crewSpec(side);
+    const roster = side === 'A' ? state.rosterA : state.rosterB;
+    if (!spec || spec.kind === 'pending' || !roster || roster.loading) return;
+    if (spec.customNeedsDie) {
+      rollSideDie(side);
+      spec = crewSpec(side);
+    }
+    const chosen = new Set(state.crewCustom[side] || []);
+    const eligible = eligibleFighters(roster);
+    const have = eligible.filter((fighter) => chosen.has(fighter.id));
+    const pool = eligible.filter((fighter) => !chosen.has(fighter.id));
+    const added = shuffle(pool).slice(0, Math.max(0, spec.custom - have.length));
+    state.crewCustom[side] = have.concat(added).map((fighter) => fighter.id);
+    state.crewDealt[side] = null;
+    state.reinforce[side] = null;
+  }
+
+  function dealCrew(side) {
+    let spec = crewSpec(side);
+    const roster = side === 'A' ? state.rosterA : state.rosterB;
+    if (!spec || spec.kind !== 'hybrid' || !roster || roster.loading) return;
+    if (spec.randomNeedsDie) {
+      rollSideDie(side);
+      spec = crewSpec(side);
+    }
+    const chosen = new Set(state.crewCustom[side] || []);
+    const eligible = eligibleFighters(roster);
+    const custom = eligible.filter((fighter) => chosen.has(fighter.id));
+    const pool = eligible.filter((fighter) => !chosen.has(fighter.id));
+    const dealt = shuffle(pool).slice(0, spec.random);
+    state.crewDealt[side] = {
+      custom: custom.map((fighter) => fighter.id),
+      random: dealt.map((fighter) => fighter.id),
+      randomCount: spec.random,
+      customNeed: spec.custom,
+    };
+    state.reinforce[side] = null;
+  }
+
+  function startingIds(side) {
+    const dealt = state.crewDealt[side];
+    return new Set([].concat(state.crewCustom[side] || [], (dealt && dealt.random) || []));
+  }
+
+  function buildReinforceDeck(side) {
+    const spec = crewSpec(side);
+    const roster = side === 'A' ? state.rosterA : state.rosterB;
+    if (!spec || !spec.reinforcements || !roster || roster.loading) return null;
+    const starting = startingIds(side);
+    const pool = rosterFighters(roster).filter((fighter) => !benchReason(fighter) && !starting.has(fighter.id));
+    const deck = shuffle(pool).slice(0, spec.reinforcements).map((fighter) => fighter.id);
+    state.reinforce[side] = {
+      size: spec.reinforcements,
+      deck: deck.slice(),
+      left: deck.slice(),
+      waves: [],
+    };
+    return state.reinforce[side];
+  }
+
+  function arriveWave(side) {
+    const bag = state.reinforce[side] || buildReinforceDeck(side);
+    if (!bag) return;
+    const roll = d3();
+    const ids = bag.left.splice(0, roll);
+    bag.waves.push({ roll: roll, ids: ids });
+  }
+
+  function rosterUrl(value) {
+    const parts = String(value || '').split(':');
+    if (parts[0] === 'lib' && parts[1]) return '/api/rosters/' + encodeURIComponent(parts.slice(1).join(':'));
+    if (parts[0] === 'camp' && parts[1] && parts[2]) {
+      return '/api/campaigns/' + encodeURIComponent(parts[1]) + '/rosters/' +
+        encodeURIComponent(parts.slice(2).join(':'));
+    }
+    return '';
+  }
+
+  function fillRosterSelects() {
+    ['A', 'B'].forEach((side) => {
+      const el = $('roster' + side);
+      const current = side === 'A' ? state.rosterFileA : state.rosterFileB;
+      let html = '<option value="">— без ростера —</option>';
+      state.rosterChoices.forEach((group) => {
+        html += '<optgroup label="' + esc(group.label) + '">';
+        group.options.forEach((option) => {
+          html += '<option value="' + esc(option.value) + '"' +
+            (option.value === current ? ' selected' : '') + '>' + esc(option.label) + '</option>';
+        });
+        html += '</optgroup>';
+      });
+      el.innerHTML = html;
+      el.value = current;
+    });
+  }
+
+  function ensureRoster(side) {
+    const file = side === 'A' ? state.rosterFileA : state.rosterFileB;
+    const loadedKey = side === 'A' ? 'loadedFileA' : 'loadedFileB';
+    if (file === state[loadedKey]) return;
+    state[loadedKey] = file;
+    state[side === 'A' ? 'rosterA' : 'rosterB'] = null;
+    state.crewCustom[side] = [];
+    state.crewDealt[side] = null;
+    state.reinforce[side] = null;
+    const url = rosterUrl(file);
+    if (!url) return;
+    state[side === 'A' ? 'rosterA' : 'rosterB'] = { loading: true, fighters: [] };
+    fetch(url)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((roster) => {
+        if ((side === 'A' ? state.rosterFileA : state.rosterFileB) !== file) return;
+        state[side === 'A' ? 'rosterA' : 'rosterB'] = roster;
+        const nameKey = side === 'A' ? 'nameA' : 'nameB';
+        const linkKey = side === 'A' ? 'linkedNameA' : 'linkedNameB';
+        if (roster && (!state[nameKey].trim() || state[nameKey] === state[linkKey])) {
+          state[nameKey] = roster.name || '';
+          state[linkKey] = state[nameKey];
+        }
+        refresh();
+      })
+      .catch(() => {
+        if ((side === 'A' ? state.rosterFileA : state.rosterFileB) === file) {
+          state[side === 'A' ? 'rosterA' : 'rosterB'] = null;
+          refresh();
+        }
+      });
+  }
+
+  function loadRosterChoices() {
+    return Promise.all([
+      fetch('/api/rosters').then((res) => (res.ok ? res.json() : { rosters: [] })).catch(() => ({ rosters: [] })),
+      fetch('/api/campaigns').then((res) => (res.ok ? res.json() : { campaigns: [] })).catch(() => ({ campaigns: [] })),
+    ]).then(([library, index]) => {
+      const groups = [{
+        label: 'Библиотека',
+        options: (library.rosters || []).map((item) => ({
+          value: 'lib:' + item.file,
+          label: item.name + (item.factionName ? ' · ' + item.factionName : ''),
+        })),
+      }];
+      return Promise.all((index.campaigns || []).map((item) => (
+        fetch('/api/campaigns/' + encodeURIComponent(item.id))
+          .then((res) => (res.ok ? res.json() : null))
+          .catch(() => null)
+      ))).then((docs) => {
+        docs.forEach((doc) => {
+          if (!doc || !doc.campaign) return;
+          const options = (doc.players || []).filter((player) => player.rosterFile).map((player) => ({
+            value: 'camp:' + doc.campaign.id + ':' + player.rosterFile,
+            label: player.gangName || player.name || player.rosterFile,
+          }));
+          if (options.length) groups.push({ label: doc.campaign.name || 'Кампания', options });
+        });
+        state.rosterChoices = groups;
+        fillRosterSelects();
+      });
+    });
+  }
+
+  function fighterById(roster, id) {
+    return rosterFighters(roster).find((fighter) => fighter.id === id) || null;
+  }
+
+  function crewNames(roster, ids) {
+    if (!ids || !ids.length) return '—';
+    return ids.map((id) => {
+      const fighter = fighterById(roster, id);
+      return fighter ? (fighter.name || 'Боец') : id;
+    }).join(', ');
+  }
+
+  function renderCrewBoards() {
+    const box = $('crew-boards');
+    if (!state.rosterFileA && !state.rosterFileB) {
+      box.innerHTML = '';
+      return;
+    }
+    let html = '<div class="mh-crew-boards">';
+    ['A', 'B'].forEach((side) => {
+      const file = side === 'A' ? state.rosterFileA : state.rosterFileB;
+      const roster = side === 'A' ? state.rosterA : state.rosterB;
+      if (!file) return;
+      const spec = crewSpec(side);
+      html += '<section class="mh-crew-card"><h4>' + esc(gangName(side)) + '</h4>';
+      if (roster && roster.loading) {
+        html += '<p class="mh-crew-meta">Загрузка ростера…</p></section>';
+        return;
+      }
+      if (!roster) {
+        html += '<p class="mh-crew-meta">Ростер не открылся.</p></section>';
+        return;
+      }
+      if (!spec) {
+        html += '<p class="mh-crew-meta">Выберите строку таблицы состава — тогда здесь можно сдать бойцов.</p></section>';
+        return;
+      }
+      if (spec.kind === 'pending') {
+        html += '<p class="mh-crew-meta">' + esc(spec.note) + '</p></section>';
+        return;
+      }
+      const dealt = state.crewDealt[side];
+      const bag = state.reinforce[side];
+      const randomIds = new Set((dealt && dealt.random) || []);
+      const deckIds = new Set((bag && bag.deck) || []);
+      const arrivedIds = new Set();
+      if (bag) bag.waves.forEach((wave) => wave.ids.forEach((id) => arrivedIds.add(id)));
+      const method = spec.kind === 'hybrid'
+        ? 'Hybrid (' + (spec.customNeedsDie ? 'D3' : spec.custom) + '+' +
+          (spec.randomNeedsDie ? 'D3' : spec.random) + ')'
+        : 'Custom (' + spec.custom + ')';
+      const reinforceNote = spec.reinforcements
+        ? ' Подкрепления (' + spec.reinforcements + '): D3 прибывают каждый раунд.'
+        : '';
+      html += '<p class="mh-crew-meta">' + method + '.' + reinforceNote + ' Отметьте свой выбор' +
+        (spec.kind === 'hybrid' ? ', случайную часть сдаст бросок.' : '.') + '</p>';
+      html += '<ul class="mh-crew-list">';
+      rosterFighters(roster).forEach((fighter) => {
+        const reason = benchReason(fighter);
+        const picked = (state.crewCustom[side] || []).indexOf(fighter.id) >= 0;
+        const random = randomIds.has(fighter.id);
+        const arrived = arrivedIds.has(fighter.id);
+        const inDeck = deckIds.has(fighter.id);
+        const cls = reason ? 'is-out' : (arrived ? 'is-arrive' : (random ? 'is-random' : ''));
+        html += '<li class="' + cls + '">';
+        if (reason) {
+          html += '<span>' + esc(fighter.name || 'Боец') + ' · ' + esc(fighter.type || '') +
+            ' · ' + esc(reason) + '</span>';
+        } else {
+          html += '<label><input type="checkbox" data-crew-pick="' + side + '" value="' + esc(fighter.id) + '"' +
+            (picked ? ' checked' : '') + '> ' + esc(fighter.name || 'Боец') +
+            (fighter.type ? ' · ' + esc(fighter.type) : '') +
+            (random ? ' · случайно' : '') +
+            (arrived ? ' · прибыл' : (inDeck ? ' · в колоде' : '')) + '</label>';
+        }
+        html += '</li>';
+      });
+      html += '</ul>';
+      if (!isGuide() && (spec.kind === 'hybrid' || spec.reinforcements)) {
+        html += '<p class="mh-sheet-actions">';
+        if (spec.kind === 'hybrid') {
+          const customLabel = spec.customNeedsDie ? 'Сдать D3 в custom' : 'Сдать случайных в custom';
+          const extraCount = spec.randomNeedsDie ? 'D3' : String(spec.random);
+          html += '<button type="button" class="mh-btn mh-btn-ghost" data-deal="' + side + '">' + customLabel + '</button>';
+          html += '<button type="button" class="mh-btn mh-btn-ghost" data-extra="' + side + '">Сгенерировать подкрепление (' +
+            extraCount + ')</button>';
+        }
+        if (spec.reinforcements) {
+          html += '<button type="button" class="mh-btn mh-btn-ghost" data-arrive="' + side + '">Прибытие D3</button>';
+        }
+        html += '</p>';
+      }
+      if (dealt) {
+        const customCount = dealt.custom.length;
+        html += '<p class="mh-crew-meta">На поле. Свой выбор (' + customCount +
+          (dealt.customNeed ? ' из ' + dealt.customNeed : '') + '): ' +
+          esc(crewNames(roster, dealt.custom)) + '. Случайные (' + dealt.random.length + '): ' +
+          esc(crewNames(roster, dealt.random)) + '.</p>';
+      }
+      if (bag) {
+        html += '<p class="mh-crew-meta">Колода подкреплений (' + bag.deck.length +
+          (bag.deck.length < bag.size ? ' из ' + bag.size : '') + '): ' +
+          esc(crewNames(roster, bag.deck)) + '. Осталось: ' + bag.left.length + '.</p>';
+        bag.waves.forEach((wave, index) => {
+          html += '<p class="mh-crew-meta">Раунд ' + (index + 1) + ' · D3 = ' + wave.roll + ': ' +
+            esc(crewNames(roster, wave.ids)) + '.</p>';
+        });
+      }
+      html += '</section>';
+    });
+    html += '</div>';
+    box.innerHTML = html;
+  }
+
+  function crewSheetHtml() {
+    let html = '';
+    ['A', 'B'].forEach((side) => {
+      const roster = side === 'A' ? state.rosterA : state.rosterB;
+      const dealt = state.crewDealt[side];
+      if (!roster || roster.loading || !dealt) return;
+      html += '<p><strong>' + esc(gangName(side)) + '.</strong> Свой выбор: ' +
+        esc(crewNames(roster, dealt.custom)) + '. Случайные: ' +
+        esc(crewNames(roster, dealt.random)) + '.</p>';
+    });
+    ['A', 'B'].forEach((side) => {
+      const roster = side === 'A' ? state.rosterA : state.rosterB;
+      const bag = state.reinforce[side];
+      if (!roster || roster.loading || !bag) return;
+      html += '<p><strong>' + esc(gangName(side)) + ', подкрепления.</strong> Колода: ' +
+        esc(crewNames(roster, bag.deck)) + '.';
+      bag.waves.forEach((wave, index) => {
+        html += ' Раунд ' + (index + 1) + ' (D3 = ' + wave.roll + '): ' +
+          esc(crewNames(roster, wave.ids)) + '.';
+      });
+      html += '</p>';
+    });
+    return html;
   }
 
   function isCampaign() { return state.mode === 'campaign'; }
@@ -518,8 +909,15 @@
 
   function readForm() {
     state.mode = $('mode').value;
+    state.rosterFileA = $('rosterA').value;
+    state.rosterFileB = $('rosterB').value;
     state.nameA = $('nameA').value;
     state.nameB = $('nameB').value;
+    ['A', 'B'].forEach((side) => {
+      if (!document.querySelector('[data-crew-pick="' + side + '"]')) return;
+      state.crewCustom[side] = Array.from(document.querySelectorAll('[data-crew-pick="' + side + '"]:checked'))
+        .map((el) => el.value);
+    });
     state.challenger = $('challenger').value;
     state.attacker = $('attacker').value;
     state.deployment = Number($('deployment').value);
@@ -538,6 +936,8 @@
 
   function writeForm() {
     $('mode').value = state.mode;
+    if ($('rosterA').value !== state.rosterFileA) $('rosterA').value = state.rosterFileA;
+    if ($('rosterB').value !== state.rosterFileB) $('rosterB').value = state.rosterFileB;
     $('nameA').value = state.nameA;
     $('nameB').value = state.nameB;
     $('challenger').value = state.challenger;
@@ -745,6 +1145,7 @@
           sheetRollBtn('d3', (state.d3A && state.d3B) ? 'Перебросить D3 состава' : 'Бросить D3 состава') +
           '</p>';
       }
+      html += crewSheetHtml();
       html += '</div>';
     } else {
       html += '<p>' + crewDetail() + '</p></div>';
@@ -804,6 +1205,7 @@
     if (attRoll) attRoll.hidden = state.mode === 'campaign';
     $('extra-jobs').hidden = !state.extraJobs;
     setLockButtons();
+    renderCrewBoards();
   }
 
   function refresh() {
@@ -825,6 +1227,12 @@
   function onFormUpdate() {
     const prevMode = state.mode;
     const hadExtra = state.extraJobs;
+    const prevCrew = state.crew;
+    const prevD3A = state.d3A;
+    const prevD3B = state.d3B;
+    const prevAttacker = state.attacker;
+    const prevCustomA = (state.crewCustom.A || []).join('\n');
+    const prevCustomB = (state.crewCustom.B || []).join('\n');
     readForm();
     applyPlayMode(prevMode);
     $('attacker').value = state.attacker;
@@ -834,6 +1242,23 @@
       $('sideA2').value = String(state.sideA2);
       $('sideB2').value = String(state.sideB2);
     }
+    if (state.crew !== prevCrew || state.d3A !== prevD3A || state.d3B !== prevD3B || state.attacker !== prevAttacker) {
+      state.crewDealt.A = null;
+      state.crewDealt.B = null;
+      state.reinforce.A = null;
+      state.reinforce.B = null;
+    } else {
+      if ((state.crewCustom.A || []).join('\n') !== prevCustomA) {
+        state.crewDealt.A = null;
+        state.reinforce.A = null;
+      }
+      if ((state.crewCustom.B || []).join('\n') !== prevCustomB) {
+        state.crewDealt.B = null;
+        state.reinforce.B = null;
+      }
+    }
+    ensureRoster('A');
+    ensureRoster('B');
     syncHints();
     renderSheet();
   }
@@ -885,12 +1310,226 @@
   $('btn-reset').addEventListener('click', () => {
     const genMode = document.querySelector('input[name="gen-mode"]:checked').value;
     Object.assign(state, { ...DEFAULTS, locks: {}, genMode });
+    state.rosterA = null;
+    state.rosterB = null;
+    state.loadedFileA = '';
+    state.loadedFileB = '';
+    state.crewCustom = { A: [], B: [] };
+    state.crewDealt = { A: null, B: null };
+    state.reinforce = { A: null, B: null };
     if (genMode === 'guide') clearDice();
     else if (genMode === 'tables') clearInner();
     refresh();
   });
 
   $('btn-print').addEventListener('click', () => window.print());
+
+  $('crew-boards').addEventListener('click', (e) => {
+    if (isGuide()) return;
+    const arrive = e.target.closest('[data-arrive]');
+    const extra = e.target.closest('[data-extra]');
+    const deal = e.target.closest('[data-deal]');
+    if (!arrive && !extra && !deal) return;
+    readForm();
+    if (arrive) arriveWave(arrive.getAttribute('data-arrive'));
+    else if (extra) dealCrew(extra.getAttribute('data-extra'));
+    else dealCustom(deal.getAttribute('data-deal'));
+    refresh();
+  });
+
+  const campaignLink = (function () {
+    const params = new URLSearchParams(location.search);
+    const campaign = params.get('campaign') || '';
+    const cycle = params.get('cycle') || '';
+    const slot = params.get('slot') || '';
+    if (!campaign || !cycle || !slot) return null;
+    return { campaign: campaign, cycle: cycle, slot: slot };
+  })();
+
+  function missionPayload() {
+    const dep = DEPLOYMENT[state.deployment];
+    const obj = OBJECTIVE[state.objective];
+    const crew = CREW[state.crew];
+    const summary = [dep && dep.name, obj && obj.name, crew && crew.name].filter(Boolean).join(' · ');
+    return {
+      summary: summary || 'Миссия без таблиц',
+      mode: state.mode,
+      nameA: state.nameA,
+      nameB: state.nameB,
+      rosterFileA: state.rosterFileA,
+      rosterFileB: state.rosterFileB,
+      challenger: state.challenger === 'B' ? 'B' : 'A',
+      attacker: state.attacker === 'A' || state.attacker === 'B' ? state.attacker : '',
+      attackerNote: state.attackerNote || '',
+      deployment: state.deployment,
+      objective: state.objective,
+      crew: state.crew,
+      d3A: state.d3A,
+      d3B: state.d3B,
+      sideA: state.sideA,
+      sideB: state.sideB,
+      extraJobs: state.extraJobs,
+      sideA2: state.sideA2,
+      sideB2: state.sideB2,
+      visibility: state.visibility,
+      tunnel: state.tunnel,
+      genMode: state.genMode,
+      crewCustomA: state.crewCustom.A || [],
+      crewCustomB: state.crewCustom.B || [],
+      dealtA: state.crewDealt.A,
+      dealtB: state.crewDealt.B,
+      reinforceA: state.reinforce.A,
+      reinforceB: state.reinforce.B,
+    };
+  }
+
+  function applyMission(mission) {
+    state.mode = mission.mode === 'skirmish' ? 'skirmish' : 'campaign';
+    state.nameA = mission.nameA || '';
+    state.nameB = mission.nameB || '';
+    state.linkedNameA = state.nameA;
+    state.linkedNameB = state.nameB;
+    state.rosterFileA = mission.rosterFileA || '';
+    state.rosterFileB = mission.rosterFileB || '';
+    state.challenger = mission.challenger === 'B' ? 'B' : 'A';
+    state.attacker = mission.attacker === 'A' || mission.attacker === 'B' ? mission.attacker : '';
+    state.attackerNote = mission.attackerNote || '';
+    state.deployment = Number(mission.deployment) || 0;
+    state.objective = Number(mission.objective) || 0;
+    state.crew = Number(mission.crew) || 0;
+    state.d3A = Number(mission.d3A) || 0;
+    state.d3B = Number(mission.d3B) || 0;
+    state.sideA = Number(mission.sideA) || 0;
+    state.sideB = Number(mission.sideB) || 0;
+    state.extraJobs = !!mission.extraJobs;
+    state.sideA2 = Number(mission.sideA2) || 0;
+    state.sideB2 = Number(mission.sideB2) || 0;
+    state.visibility = mission.visibility || 'none';
+    state.tunnel = !!mission.tunnel;
+    state.genMode = mission.genMode || 'tables';
+    state.crewCustom = { A: mission.crewCustomA || [], B: mission.crewCustomB || [] };
+    state.crewDealt = { A: mission.dealtA || null, B: mission.dealtB || null };
+    state.reinforce = { A: mission.reinforceA || null, B: mission.reinforceB || null };
+    state.loadedFileA = '';
+    state.loadedFileB = '';
+    state.rosterA = null;
+    state.rosterB = null;
+  }
+
+  function playerRosterValue(player) {
+    if (!campaignLink || !player || !player.rosterFile) return '';
+    return 'camp:' + campaignLink.campaign + ':' + player.rosterFile;
+  }
+
+  function prefillBattle(attacker, defender) {
+    state.mode = 'campaign';
+    state.genMode = 'tables';
+    state.challenger = 'A';
+    state.attacker = 'A';
+    state.attackerNote = CAMPAIGN_ATTACKER_NOTE;
+    state.nameA = (attacker && (attacker.gangName || attacker.name)) || '';
+    state.nameB = (defender && (defender.gangName || defender.name)) || '';
+    state.linkedNameA = state.nameA;
+    state.linkedNameB = state.nameB;
+    state.rosterFileA = playerRosterValue(attacker);
+    state.rosterFileB = playerRosterValue(defender);
+    state.loadedFileA = '';
+    state.loadedFileB = '';
+    state.rosterA = null;
+    state.rosterB = null;
+  }
+
+  function applyCampaignLink() {
+    if (!campaignLink) return Promise.resolve();
+    $('btn-save-event').hidden = false;
+    return fetch('/api/campaigns/' + encodeURIComponent(campaignLink.campaign))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((doc) => {
+        if (!doc) {
+          $('mission-save-note').textContent = 'Кампания не найдена.';
+          return;
+        }
+        const cycle = (doc.cycles || []).find((item) => String(item.cycle) === campaignLink.cycle);
+        const players = doc.players || [];
+        let mission = null;
+        let attacker = null;
+        let defender = null;
+        if (campaignLink.slot.indexOf('event:') === 0) {
+          const playerId = campaignLink.slot.slice(6);
+          const ev = ((cycle && cycle.events) || []).find((item) => item.playerId === playerId);
+          mission = ev && ev.mission;
+          attacker = players.find((player) => player.id === playerId) || null;
+          const otherId = ev && (ev.opponentId || ev.targetId);
+          defender = players.find((player) => player.id === otherId) || null;
+        } else if (campaignLink.slot.indexOf('battle:') === 0) {
+          const battleId = campaignLink.slot.slice(7);
+          const battle = ((cycle && cycle.battles) || []).find((item) => item.id === battleId);
+          mission = battle && battle.mission;
+          attacker = players.find((player) => player.id === (battle && battle.challengerId)) || null;
+          defender = players.find((player) => player.id === (battle && battle.responderId)) || null;
+        }
+        if (mission) applyMission(mission);
+        else prefillBattle(attacker, defender);
+        fillRosterSelects();
+        refresh();
+        ensureRoster('A');
+        ensureRoster('B');
+      })
+      .catch(() => {
+        $('mission-save-note').textContent = 'Не удалось открыть событие.';
+      });
+  }
+
+  function saveMissionToEvent() {
+    if (!campaignLink) return;
+    const mission = missionPayload();
+    const packet = {
+      type: 'necromunda-mission',
+      campaign: campaignLink.campaign,
+      cycle: campaignLink.cycle,
+      slot: campaignLink.slot,
+      mission: mission,
+    };
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage(packet, location.origin);
+      $('mission-save-note').textContent = 'Миссия сохранена в событии.';
+      return;
+    }
+    fetch('/api/campaigns/' + encodeURIComponent(campaignLink.campaign))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((doc) => {
+        if (!doc) throw new Error('missing');
+        const cycle = (doc.cycles || []).find((item) => String(item.cycle) === campaignLink.cycle);
+        if (!cycle) throw new Error('cycle');
+        if (campaignLink.slot.indexOf('event:') === 0) {
+          const playerId = campaignLink.slot.slice(6);
+          const ev = (cycle.events || []).find((item) => item.playerId === playerId);
+          if (!ev) throw new Error('event');
+          ev.mission = mission;
+        } else {
+          const battleId = campaignLink.slot.slice(7);
+          const battle = (cycle.battles || []).find((item) => item.id === battleId);
+          if (!battle) throw new Error('battle');
+          battle.mission = mission;
+        }
+        return fetch('/api/campaigns/' + encodeURIComponent(campaignLink.campaign), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(doc),
+        });
+      })
+      .then((res) => {
+        if (!res || !res.ok) throw new Error('save');
+        $('mission-save-note').textContent = 'Миссия сохранена в событии.';
+      })
+      .catch(() => {
+        $('mission-save-note').textContent = 'Не удалось сохранить миссию.';
+      });
+  }
+
+  $('btn-save-event').addEventListener('click', saveMissionToEvent);
+
+  loadRosterChoices().then(applyCampaignLink);
 })();
 </script>
 <script src="handbook-search.js"></script>

@@ -2134,6 +2134,10 @@ ul.rule-list li.sub {
     margin: 12px 0 0;
 }
 
+.arb-mission {
+    margin-top: 12px;
+}
+
 .arb-fighter + .arb-fighter {
     margin-top: 16px;
     padding-top: 14px;
@@ -2614,6 +2618,10 @@ ul.rule-list li.sub {
     gap: 10px;
 }
 
+.mh-d3[hidden] {
+    display: none;
+}
+
 .mh-d3-bar {
     grid-column: 1 / -1;
     display: flex;
@@ -2623,6 +2631,65 @@ ul.rule-list li.sub {
 
 .mh-d3-bar .mh-who {
     margin-right: auto;
+}
+
+.mh-crew-boards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.mh-crew-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    background: var(--bg);
+}
+
+.mh-crew-card h4 {
+    margin: 0 0 8px;
+    font-size: 0.92rem;
+}
+
+.mh-crew-card .mh-btn {
+    padding: 6px 13px;
+    font-size: 0.6rem;
+    letter-spacing: 0.56px;
+}
+
+.mh-crew-list {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 0;
+    max-height: 240px;
+    overflow: auto;
+}
+
+.mh-crew-list li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 4px 0;
+    font-size: 0.86rem;
+}
+
+.mh-crew-list li.is-random {
+    color: var(--accent-soft);
+}
+
+.mh-crew-list li.is-arrive {
+    color: #8fce7a;
+}
+
+.mh-crew-list li.is-out {
+    color: var(--text-faint);
+}
+
+.mh-crew-meta {
+    margin: 0 0 8px;
+    color: var(--text-dim);
+    font-size: 0.82rem;
 }
 
 .mh-sheet > .mh-hint {
@@ -2759,7 +2826,8 @@ ul.rule-list li.sub {
 }
 
 @media (max-width: 1000px) {
-    .mh-grid {
+    .mh-grid,
+    .mh-crew-boards {
         grid-template-columns: 1fr;
     }
 

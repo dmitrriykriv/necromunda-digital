@@ -8,6 +8,9 @@ import type {
   CampaignCycleAction,
   CampaignCycleEvent,
   CampaignDocument,
+  CampaignMission,
+  CampaignMissionReinforce,
+  CampaignMissionSide,
   CampaignIndex,
   CampaignIndexItem,
   CampaignMeta,
@@ -165,6 +168,93 @@ function normalizeNames(raw: CampaignNames | undefined): CampaignNames {
   return names;
 }
 
+function idList(value: unknown, max = 40): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const item of value) {
+    const id = text(item, 80);
+    if (!id || out.length >= max) continue;
+    out.push(id);
+  }
+  return out;
+}
+
+function normalizeDealt(value: unknown): CampaignMissionSide | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<CampaignMissionSide>;
+  const dealt = {
+    custom: idList(raw.custom),
+    random: idList(raw.random),
+    randomCount: whole(raw.randomCount, 0, 30, 0),
+    customNeed: whole(raw.customNeed, 0, 30, 0),
+  };
+  return dealt.custom.length || dealt.random.length ? dealt : null;
+}
+
+function normalizeReinforce(value: unknown): CampaignMissionReinforce | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<CampaignMissionReinforce>;
+  const waves = Array.isArray(raw.waves) ? raw.waves.slice(0, 12) : [];
+  const deck = idList(raw.deck);
+  if (!deck.length && !waves.length) return null;
+  return {
+    size: whole(raw.size, 0, 30, deck.length),
+    deck,
+    left: idList(raw.left),
+    waves: waves.map((wave) => ({
+      roll: whole(wave?.roll, 1, 3, 1),
+      ids: idList(wave?.ids, 12),
+    })),
+  };
+}
+
+function normalizeMission(value: unknown): CampaignMission | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Partial<CampaignMission>;
+  const summary = text(raw.summary, 200);
+  const nameA = text(raw.nameA, 80);
+  const nameB = text(raw.nameB, 80);
+  if (!summary && !nameA && !nameB && !whole(raw.deployment, 0, 6, 0)) return null;
+  const challenger = raw.challenger === 'B' ? 'B' : 'A';
+  const attacker = raw.attacker === 'A' || raw.attacker === 'B' ? raw.attacker : '';
+  const allowedVisibility = ['none', 'pending', '1', '2', '3', '4'] as const;
+  const visibilityName = String(raw.visibility);
+  const visibility = (allowedVisibility as readonly string[]).includes(visibilityName)
+    ? visibilityName as typeof allowedVisibility[number]
+    : 'none';
+  const genMode = raw.genMode === 'guide' || raw.genMode === 'all' ? raw.genMode : 'tables';
+  return {
+    summary,
+    mode: raw.mode === 'skirmish' ? 'skirmish' : 'campaign',
+    nameA,
+    nameB,
+    rosterFileA: text(raw.rosterFileA, 160),
+    rosterFileB: text(raw.rosterFileB, 160),
+    challenger,
+    attacker,
+    attackerNote: text(raw.attackerNote, 400),
+    deployment: whole(raw.deployment, 0, 6, 0),
+    objective: whole(raw.objective, 0, 6, 0),
+    crew: whole(raw.crew, 0, 6, 0),
+    d3A: whole(raw.d3A, 0, 3, 0),
+    d3B: whole(raw.d3B, 0, 3, 0),
+    sideA: whole(raw.sideA, 0, 6, 0),
+    sideB: whole(raw.sideB, 0, 6, 0),
+    extraJobs: Boolean(raw.extraJobs),
+    sideA2: whole(raw.sideA2, 0, 6, 0),
+    sideB2: whole(raw.sideB2, 0, 6, 0),
+    visibility,
+    tunnel: Boolean(raw.tunnel),
+    genMode,
+    crewCustomA: idList(raw.crewCustomA),
+    crewCustomB: idList(raw.crewCustomB),
+    dealtA: normalizeDealt(raw.dealtA),
+    dealtB: normalizeDealt(raw.dealtB),
+    reinforceA: normalizeReinforce(raw.reinforceA),
+    reinforceB: normalizeReinforce(raw.reinforceB),
+  };
+}
+
 function normalizeEvent(raw: Partial<CampaignCycleEvent>): CampaignCycleEvent | null {
   const playerId = text(raw.playerId, 40);
   if (!isSafeId(playerId)) return null;
@@ -181,6 +271,7 @@ function normalizeEvent(raw: Partial<CampaignCycleEvent>): CampaignCycleEvent | 
     stakePriorId: text(raw.stakePriorId, 40),
     stakePriorStatus: text(raw.stakePriorStatus, 20),
     stakePriorOwnerId: text(raw.stakePriorOwnerId, 40),
+    mission: normalizeMission(raw.mission),
   };
 }
 
@@ -208,6 +299,7 @@ function normalizeBattle(raw: Partial<CampaignBattle>): CampaignBattle | null {
     stakePriorId: text(raw.stakePriorId, 40),
     stakePriorStatus: text(raw.stakePriorStatus, 20),
     stakePriorOwnerId: text(raw.stakePriorOwnerId, 40),
+    mission: normalizeMission(raw.mission),
   };
 }
 
