@@ -7,7 +7,7 @@
 #
 # Скрипт сам клонирует репозиторий в /opt/necromunda.
 # Повторный запуск подтягивает новые коммиты с GitHub и перезапускает сервис.
-# Каталог rosters/ на сервере не затирается: там лежат сохранённые банды.
+# Каталоги rosters/, campaigns/ и файл data.sqlite на сервере не затираются.
 #
 # Запуск на сервере (скрипт можно скачать отдельно, репозиторий он заберёт сам):
 #   curl -fsSL -o install-ubuntu.sh \
@@ -121,11 +121,48 @@ repo_git() {
   git -c safe.directory="$APP_DIR" -C "$APP_DIR" "$@"
 }
 
-sync_repository() {
-  local roster_backup="" tmp=""
+backup_runtime_data() {
+  local dest="$1"
+  mkdir -p "$dest"
   if [[ -d "$APP_DIR/rosters" ]]; then
-    roster_backup="$(mktemp -d)"
-    cp -a "$APP_DIR/rosters/." "$roster_backup/"
+    mkdir -p "$dest/rosters"
+    cp -a "$APP_DIR/rosters/." "$dest/rosters/"
+  fi
+  if [[ -d "$APP_DIR/campaigns" ]]; then
+    mkdir -p "$dest/campaigns"
+    cp -a "$APP_DIR/campaigns/." "$dest/campaigns/"
+  fi
+  for f in data.sqlite data.sqlite-wal data.sqlite-shm; do
+    if [[ -e "$APP_DIR/$f" ]]; then
+      cp -a "$APP_DIR/$f" "$dest/$f"
+    fi
+  done
+}
+
+restore_runtime_data() {
+  local src="$1"
+  if [[ -d "$src/rosters" ]]; then
+    rm -rf "$APP_DIR/rosters"
+    mkdir -p "$APP_DIR/rosters"
+    cp -a "$src/rosters/." "$APP_DIR/rosters/"
+  fi
+  if [[ -d "$src/campaigns" ]]; then
+    rm -rf "$APP_DIR/campaigns"
+    mkdir -p "$APP_DIR/campaigns"
+    cp -a "$src/campaigns/." "$APP_DIR/campaigns/"
+  fi
+  for f in data.sqlite data.sqlite-wal data.sqlite-shm; do
+    if [[ -e "$src/$f" ]]; then
+      cp -a "$src/$f" "$APP_DIR/$f"
+    fi
+  done
+}
+
+sync_repository() {
+  local data_backup="" tmp=""
+  if [[ -d "$APP_DIR" ]]; then
+    data_backup="$(mktemp -d)"
+    backup_runtime_data "$data_backup"
   fi
 
   if [[ -d "$APP_DIR/.git" ]]; then
@@ -139,7 +176,7 @@ sync_repository() {
     mkdir -p "$(dirname "$APP_DIR")"
     git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
   else
-    log "В $APP_DIR нет .git, заменяю каталог клоном и возвращаю rosters/"
+    log "В $APP_DIR нет .git, заменяю каталог клоном и возвращаю данные"
     tmp="$(mktemp -d)"
     git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$tmp/repo"
     rm -rf "$APP_DIR"
@@ -148,11 +185,9 @@ sync_repository() {
     rm -rf "$tmp"
   fi
 
-  if [[ -n "$roster_backup" ]]; then
-    rm -rf "$APP_DIR/rosters"
-    mkdir -p "$APP_DIR/rosters"
-    cp -a "$roster_backup/." "$APP_DIR/rosters/"
-    rm -rf "$roster_backup"
+  if [[ -n "$data_backup" ]]; then
+    restore_runtime_data "$data_backup"
+    rm -rf "$data_backup"
   fi
 }
 
@@ -164,6 +199,11 @@ if [[ "$WITH_NGINX" -eq 1 ]]; then
 fi
 if [[ "$WITH_UFW" -eq 1 ]]; then
   apt-get install -y --no-install-recommends ufw
+fi
+
+if systemctl is-active --quiet "$SERVICE_NAME" 2>/dev/null; then
+  log "Останавливаю $SERVICE_NAME перед обновлением данных"
+  systemctl stop "$SERVICE_NAME"
 fi
 
 sync_repository
@@ -213,7 +253,7 @@ if ! id "$APP_USER" >/dev/null 2>&1; then
   useradd --system --home-dir "$APP_DIR" --shell /usr/sbin/nologin "$APP_USER"
 fi
 
-mkdir -p "$APP_DIR/rosters" "$APP_DIR/.npm-cache"
+mkdir -p "$APP_DIR/rosters" "$APP_DIR/campaigns" "$APP_DIR/.npm-cache"
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
 
 log "Зависимости и сборка"
@@ -331,4 +371,5 @@ if [[ "$WITH_NGINX" -eq 1 ]]; then
 else
   echo "  Сайт:     http://<IP-сервера>:${PORT}/"
 fi
-echo "  Ростеры:  $APP_DIR/rosters (при обновлении не перезаписываются)"
+echo "  Данные:   $APP_DIR/data.sqlite (ростеры и кампании; при обновлении не перезаписывается)"
+echo "  JSON:     $APP_DIR/rosters и $APP_DIR/campaigns (импорт при первом старте, не затираются)"

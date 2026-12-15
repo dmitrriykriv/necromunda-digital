@@ -30,6 +30,8 @@ Thumbs.db
 
 # Campaign tables created at runtime
 /campaigns/
+/data.sqlite
+/data.sqlite-*
 
 # Local notes and scratch scripts
 /Пожелания

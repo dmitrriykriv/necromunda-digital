@@ -1,4 +1,3 @@
-import { mkdir, readdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type {
   CampaignCustomType,
@@ -21,9 +20,16 @@ import type {
   CampaignTypes,
 } from '../../../shared/campaign.ts';
 import { normalizeRoster, slugify, type Roster } from '../../../shared/roster.ts';
-import { readRoster, saveRoster } from './rosterFiles.ts';
+import {
+  campaignExists,
+  deleteCampaignRecord,
+  getCampaignData,
+  listCampaignRows,
+  runTransaction,
+  upsertCampaignRecord,
+} from '../db.ts';
+import { hasRosterFile, readRoster, saveRoster } from './rosterFiles.ts';
 
-const INDEX = 'index.json';
 const SAFE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function today(): string {
@@ -47,18 +53,6 @@ function rosterDir(root: string, id: string): string {
   return join(campaignDir(root, id), 'rosters');
 }
 
-async function writeJson(path: string, value: unknown): Promise<void> {
-  await writeFile(path, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-}
-
-async function readJson<T>(path: string, fallback: T): Promise<T> {
-  try {
-    return JSON.parse(await readFile(path, 'utf8')) as T;
-  } catch {
-    return fallback;
-  }
-}
-
 function text(value: unknown, max = 200): string {
   return String(value ?? '').trim().slice(0, max);
 }
@@ -73,7 +67,7 @@ function statusOf(value: unknown): CampaignStatus {
   return value === 'finished' ? 'finished' : 'active';
 }
 
-function emptyMeta(id: string, name: string): CampaignMeta {
+export function emptyMeta(id: string, name: string): CampaignMeta {
   return {
     id,
     name: name || 'Кампания',
@@ -388,21 +382,6 @@ function toIndexItem(doc: CampaignDocument): CampaignIndexItem {
   };
 }
 
-async function writeCycles(dir: string, cycles: CampaignCycle[]): Promise<void> {
-  const cycleDir = join(dir, 'cycles');
-  await mkdir(cycleDir, { recursive: true });
-  const keep = new Set(cycles.map((cycle) => `${cycle.cycle}.json`));
-  const existing = await readdir(cycleDir).catch(() => [] as string[]);
-  for (const name of existing) {
-    if (name.endsWith('.json') && !keep.has(name)) {
-      await unlink(join(cycleDir, name)).catch(() => undefined);
-    }
-  }
-  for (const cycle of cycles) {
-    await writeJson(join(cycleDir, `${cycle.cycle}.json`), cycle);
-  }
-}
-
 const campaignWrite = new Map<string, Promise<void>>();
 
 function enqueueCampaign<T>(id: string, job: () => Promise<T>): Promise<T> {
@@ -412,74 +391,44 @@ function enqueueCampaign<T>(id: string, job: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export async function writeDocument(root: string, doc: CampaignDocument): Promise<void> {
-  const dir = campaignDir(root, doc.campaign.id);
-  await mkdir(dir, { recursive: true });
-  await mkdir(rosterDir(root, doc.campaign.id), { recursive: true });
-  await writeJson(join(dir, 'campaign.json'), doc.campaign);
-  await writeJson(join(dir, 'players.json'), doc.players);
-  await writeJson(join(dir, 'territories.json'), doc.territories);
-  await writeJson(join(dir, 'types.json'), doc.types);
-  await writeJson(join(dir, 'names.json'), doc.names);
-  await writeCycles(dir, doc.cycles);
-  await rebuildCampaignIndex(root);
-}
-
-async function readCycles(dir: string): Promise<CampaignCycle[]> {
-  const cycleDir = join(dir, 'cycles');
-  const names = (await readdir(cycleDir).catch(() => [] as string[])).filter((name) => /^\d+\.json$/.test(name));
-  const cycles: CampaignCycle[] = [];
-  for (const name of names) {
-    const raw = await readJson<Partial<CampaignCycle>>(join(cycleDir, name), {});
-    const cycle = normalizeCycle(raw);
-    if (cycle) cycles.push(cycle);
+function parseDocument(id: string, raw: string): CampaignDocument | null {
+  try {
+    return normalizeDocument(JSON.parse(raw) as Partial<CampaignDocument>, id);
+  } catch {
+    return null;
   }
-  cycles.sort((a, b) => a.cycle - b.cycle);
-  return cycles;
 }
 
-export async function readDocument(root: string, id: string): Promise<CampaignDocument | null> {
+function parseStored(id: string): CampaignDocument | null {
   if (!isSafeId(id)) return null;
-  const dir = campaignDir(root, id);
-  const meta = await readJson<Partial<CampaignMeta> | null>(join(dir, 'campaign.json'), null);
-  if (!meta || !meta.id) return null;
-  const doc = normalizeDocument(
-    {
-      campaign: { ...emptyMeta(id, ''), ...meta, id },
-      players: await readJson(join(dir, 'players.json'), []),
-      territories: await readJson(join(dir, 'territories.json'), []),
-      types: await readJson(join(dir, 'types.json'), { disabled: [], custom: [] }),
-      names: await readJson(join(dir, 'names.json'), {}),
-      cycles: await readCycles(dir),
-    },
-    id,
-  );
-  return doc;
+  const data = getCampaignData(id);
+  return data ? parseDocument(id, data) : null;
 }
 
-export async function rebuildCampaignIndex(root: string): Promise<CampaignIndex> {
-  await mkdir(root, { recursive: true });
-  const entries = await readdir(root, { withFileTypes: true });
+export async function writeDocument(_root: string, doc: CampaignDocument): Promise<void> {
+  upsertCampaignRecord(doc.campaign.id, doc.campaign.name, doc.campaign.status, doc.campaign.updatedAt, doc);
+}
+
+export async function readDocument(_root: string, id: string): Promise<CampaignDocument | null> {
+  if (!isSafeId(id)) return null;
+  const data = getCampaignData(id);
+  return data ? parseDocument(id, data) : null;
+}
+
+export async function listCampaigns(_root: string): Promise<CampaignIndex> {
   const campaigns: CampaignIndexItem[] = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory() || !isSafeId(entry.name)) continue;
-    const doc = await readDocument(root, entry.name);
+  for (const row of listCampaignRows()) {
+    const doc = parseDocument(row.id, row.data);
     if (doc) campaigns.push(toIndexItem(doc));
   }
   campaigns.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  const index: CampaignIndex = { campaigns };
-  await writeJson(join(root, INDEX), index);
-  return index;
+  return { campaigns };
 }
 
-export async function listCampaigns(root: string): Promise<CampaignIndex> {
-  return rebuildCampaignIndex(root);
-}
-
-async function uniqueId(root: string, base: string): Promise<string> {
+async function uniqueId(_root: string, base: string): Promise<string> {
   let id = base || 'campaign';
   let n = 2;
-  while (await readDocument(root, id)) {
+  while (campaignExists(id)) {
     id = `${base}-${n}`;
     n += 1;
   }
@@ -507,49 +456,53 @@ export async function createCampaign(root: string, raw: Partial<CampaignDocument
   return doc;
 }
 
-export async function saveCampaign(root: string, id: string, raw: Partial<CampaignDocument>): Promise<CampaignDocument | null> {
+export async function saveCampaign(_root: string, id: string, raw: Partial<CampaignDocument>): Promise<CampaignDocument | null> {
   return enqueueCampaign(id, async () => {
-    const existing = await readDocument(root, id);
-    if (!existing) return null;
-    const doc = normalizeDocument(raw, id);
-    if (existing.campaign.status === 'finished') doc.campaign.status = 'finished';
-    await writeDocument(root, doc);
-    return doc;
+    return runTransaction(() => {
+      const existing = parseStored(id);
+      if (!existing) return null;
+      const doc = normalizeDocument(raw, id);
+      if (existing.campaign.status === 'finished') doc.campaign.status = 'finished';
+      upsertCampaignRecord(doc.campaign.id, doc.campaign.name, doc.campaign.status, doc.campaign.updatedAt, doc);
+      return doc;
+    });
   });
 }
 
 /** Записывает рейтинг и заявки одного игрока, не трогая остальных. */
 export async function savePlayerSlice(
-  root: string,
+  _root: string,
   campaignId: string,
   playerId: string,
   raw: { rating?: number; wealth?: number; cycles?: { cycle?: number; actions?: Partial<CampaignCycleAction>[] }[] },
 ): Promise<CampaignDocument | null> {
   if (!isSafeId(playerId)) return null;
   return enqueueCampaign(campaignId, async () => {
-    const doc = await readDocument(root, campaignId);
-    if (!doc) return null;
-    const player = doc.players.find((item) => item.id === playerId);
-    if (!player) return null;
-    if (raw.rating != null) player.rating = whole(raw.rating, 0, 1_000_000, player.rating);
-    if (raw.wealth != null) player.wealth = whole(raw.wealth, 0, 1_000_000, player.wealth);
-    for (const entry of raw.cycles ?? []) {
-      const cycleNo = whole(entry?.cycle, 1, 99, 0);
-      if (!cycleNo) continue;
-      let cycle = doc.cycles.find((item) => item.cycle === cycleNo);
-      if (!cycle) {
-        cycle = { cycle: cycleNo, events: [], actions: [], battles: [] };
-        doc.cycles.push(cycle);
+    return runTransaction(() => {
+      const doc = parseStored(campaignId);
+      if (!doc) return null;
+      const player = doc.players.find((item) => item.id === playerId);
+      if (!player) return null;
+      if (raw.rating != null) player.rating = whole(raw.rating, 0, 1_000_000, player.rating);
+      if (raw.wealth != null) player.wealth = whole(raw.wealth, 0, 1_000_000, player.wealth);
+      for (const entry of raw.cycles ?? []) {
+        const cycleNo = whole(entry?.cycle, 1, 99, 0);
+        if (!cycleNo) continue;
+        let cycle = doc.cycles.find((item) => item.cycle === cycleNo);
+        if (!cycle) {
+          cycle = { cycle: cycleNo, events: [], actions: [], battles: [] };
+          doc.cycles.push(cycle);
+        }
+        const actions = (entry.actions ?? [])
+          .map((item) => normalizeAction({ ...item, playerId }))
+          .filter((item): item is CampaignCycleAction => !!item);
+        cycle.actions = cycle.actions.filter((item) => item.playerId !== playerId).concat(actions);
       }
-      const actions = (entry.actions ?? [])
-        .map((item) => normalizeAction({ ...item, playerId }))
-        .filter((item): item is CampaignCycleAction => !!item);
-      cycle.actions = cycle.actions.filter((item) => item.playerId !== playerId).concat(actions);
-    }
-    doc.cycles.sort((a, b) => a.cycle - b.cycle);
-    doc.campaign.updatedAt = today();
-    await writeDocument(root, doc);
-    return doc;
+      doc.cycles.sort((a, b) => a.cycle - b.cycle);
+      doc.campaign.updatedAt = today();
+      upsertCampaignRecord(doc.campaign.id, doc.campaign.name, doc.campaign.status, doc.campaign.updatedAt, doc);
+      return doc;
+    });
   });
 }
 
@@ -562,10 +515,10 @@ export async function finishCampaign(root: string, id: string): Promise<Campaign
   return doc;
 }
 
-export async function deleteCampaign(root: string, id: string): Promise<CampaignIndex | null> {
+export async function deleteCampaign(_root: string, id: string): Promise<CampaignIndex | null> {
   if (!isSafeId(id)) return null;
-  await rm(campaignDir(root, id), { recursive: true, force: true });
-  return rebuildCampaignIndex(root);
+  deleteCampaignRecord(id);
+  return listCampaigns(_root);
 }
 
 export async function copyLibraryRoster(
@@ -583,11 +536,8 @@ export async function copyLibraryRoster(
   const roster = normalizeRoster(source);
   roster.id = playerId;
   roster.updatedAt = today();
-  const file = `${playerId}.json`;
-  const dir = rosterDir(root, campaignId);
-  await mkdir(dir, { recursive: true });
-  await writeJson(join(dir, file), roster);
-  return { file, roster };
+  const saved = await saveRoster(rosterDir(root, campaignId), roster);
+  return { file: saved.file, roster: saved.roster };
 }
 
 export async function publishRoster(
@@ -603,7 +553,7 @@ export async function publishRoster(
   const base = slugify(source.name || source.id || 'roster');
   let id = base;
   let n = 2;
-  while (await readRoster(libraryDir, `${id}.json`)) {
+  while (hasRosterFile(libraryDir, `${id}.json`)) {
     id = slugify(`${base}-${n}`);
     n += 1;
   }

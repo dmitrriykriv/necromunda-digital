@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Necromunda — трекер задач</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#14161c">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar" id="top">
+    <a class="backlink" href="../">&larr; На главную</a>
+    <h1>Necromunda</h1>
+    <p>Трекер задач</p>
+</header>
+
+<main class="tasks-main">
+    <p class="tasks-note">Общий список. Имя, комментарий и статус сохраняются сразу.</p>
+    <p class="tasks-status" id="tasks-status" hidden></p>
+
+    <form class="tasks-add" id="task-form">
+        <input class="mh-input" id="task-name" type="text" maxlength="200" placeholder="Имя" required>
+        <input class="mh-input" id="task-comment" type="text" maxlength="2000" placeholder="Комментарий">
+        <select class="mh-select" id="task-status">
+            <option value="заявлено">заявлено</option>
+            <option value="Принято">Принято</option>
+            <option value="В работе">В работе</option>
+            <option value="Выполнено">Выполнено</option>
+        </select>
+        <button type="submit" class="mh-btn mh-btn-primary">Добавить</button>
+    </form>
+
+    <div class="tasks-head">
+        <span>Имя</span>
+        <span>Комментарий</span>
+        <span>Статус</span>
+        <span></span>
+    </div>
+    <div id="task-list"></div>
+    <p class="tasks-empty" id="task-empty" hidden>Пока нет задач.</p>
+</main>
+
+<footer class="page-footer">
+    <p><a class="backlink" href="../">&larr; На главную</a></p>
+</footer>
+
+<script>
+(function () {
+  var STATUSES = ['заявлено', 'Принято', 'В работе', 'Выполнено'];
+  var listEl = document.getElementById('task-list');
+  var emptyEl = document.getElementById('task-empty');
+  var statusEl = document.getElementById('tasks-status');
+  var form = document.getElementById('task-form');
+  var timers = {};
+
+  function showStatus(text, isErr) {
+    statusEl.hidden = !text;
+    statusEl.textContent = text || '';
+    statusEl.classList.toggle('is-on', !!text);
+    statusEl.classList.toggle('is-err', !!isErr);
+  }
+
+  function optionList(value) {
+    return STATUSES.map(function (status) {
+      return '<option value="' + status + '"' + (status === value ? ' selected' : '') + '>' + status + '</option>';
+    }).join('');
+  }
+
+  function esc(text) {
+    return String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;');
+  }
+
+  function render(tasks) {
+    listEl.innerHTML = tasks.map(function (task) {
+      return '<div class="task-row" data-id="' + esc(task.id) + '" data-status="' + esc(task.status) + '">' +
+        '<input class="mh-input" data-field="name" maxlength="200" value="' + esc(task.name) + '" placeholder="Имя">' +
+        '<input class="mh-input" data-field="comment" maxlength="2000" value="' + esc(task.comment) + '" placeholder="Комментарий">' +
+        '<select class="mh-select" data-field="status">' + optionList(task.status) + '</select>' +
+        '<button type="button" class="arb-icon" data-act="remove" title="Убрать">×</button>' +
+        '</div>';
+    }).join('');
+    emptyEl.hidden = tasks.length > 0;
+  }
+
+  function load() {
+    return fetch('/api/tasks').then(function (res) {
+      if (!res.ok) throw new Error('load');
+      return res.json();
+    }).then(function (data) {
+      render(data.tasks || []);
+      showStatus('');
+    }).catch(function () {
+      showStatus('Не удалось загрузить список.', true);
+    });
+  }
+
+  function readRow(row) {
+    return {
+      name: row.querySelector('[data-field="name"]').value,
+      comment: row.querySelector('[data-field="comment"]').value,
+      status: row.querySelector('[data-field="status"]').value,
+    };
+  }
+
+  function saveRow(row) {
+    var id = row.getAttribute('data-id');
+    var body = readRow(row);
+    if (!body.name.trim()) {
+      showStatus('Укажите имя.', true);
+      return Promise.resolve();
+    }
+    row.setAttribute('data-status', body.status);
+    return fetch('/api/tasks/' + encodeURIComponent(id), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(function (res) {
+      if (!res.ok) throw new Error('save');
+      showStatus('');
+    }).catch(function () {
+      showStatus('Не удалось сохранить задачу.', true);
+    });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var body = {
+      name: document.getElementById('task-name').value,
+      comment: document.getElementById('task-comment').value,
+      status: document.getElementById('task-status').value,
+    };
+    if (!body.name.trim()) return;
+    fetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(function (res) {
+      if (!res.ok) throw new Error('create');
+      form.reset();
+      document.getElementById('task-status').value = 'заявлено';
+      return load();
+    }).catch(function () {
+      showStatus('Не удалось добавить задачу.', true);
+    });
+  });
+
+  listEl.addEventListener('input', function (event) {
+    var field = event.target.getAttribute('data-field');
+    if (!field) return;
+    var row = event.target.closest('.task-row');
+    var id = row.getAttribute('data-id');
+    clearTimeout(timers[id]);
+    timers[id] = setTimeout(function () { saveRow(row); }, 400);
+  });
+
+  listEl.addEventListener('change', function (event) {
+    if (event.target.getAttribute('data-field') !== 'status') return;
+    var row = event.target.closest('.task-row');
+    clearTimeout(timers[row.getAttribute('data-id')]);
+    saveRow(row).then(function () { return load(); });
+  });
+
+  listEl.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-act="remove"]');
+    if (!btn) return;
+    var row = btn.closest('.task-row');
+    var id = row.getAttribute('data-id');
+    fetch('/api/tasks/' + encodeURIComponent(id), { method: 'DELETE' }).then(function (res) {
+      if (!res.ok) throw new Error('delete');
+      return load();
+    }).catch(function () {
+      showStatus('Не удалось удалить задачу.', true);
+    });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

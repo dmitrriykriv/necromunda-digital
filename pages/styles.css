@@ -997,6 +997,19 @@ dl.terms dd {
     margin: 0 auto;
 }
 
+.home-foot-meta {
+    margin-top: 10px;
+    font-size: 0.78rem;
+}
+
+.home-foot-meta a {
+    color: var(--text-faint);
+}
+
+.home-foot-meta a:hover {
+    color: var(--accent-soft);
+}
+
 .top-link {
     display: inline-block;
     margin-top: 10px;
@@ -1664,6 +1677,85 @@ ul.rule-list li.sub {
 
 .mh-lede a {
     color: var(--accent-soft);
+}
+
+/* ---------- Трекер задач ---------- */
+
+.tasks-main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 28px 28px 72px;
+}
+
+.tasks-add {
+    display: grid;
+    grid-template-columns: minmax(140px, 1.1fr) minmax(180px, 1.6fr) minmax(140px, 0.8fr) auto;
+    gap: 8px;
+    margin-bottom: 22px;
+    align-items: start;
+}
+
+.tasks-head {
+    display: grid;
+    grid-template-columns: minmax(140px, 1.1fr) minmax(180px, 1.6fr) minmax(140px, 0.8fr) 34px;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: var(--text-faint);
+    font-size: 0.74rem;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.task-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 1.1fr) minmax(180px, 1.6fr) minmax(140px, 0.8fr) auto;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: start;
+}
+
+.task-row[data-status="Выполнено"] {
+    opacity: 0.62;
+}
+
+.tasks-empty,
+.tasks-note {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+}
+
+.tasks-note {
+    margin-bottom: 18px;
+}
+
+.tasks-status {
+    display: none;
+    margin-bottom: 14px;
+    font-size: 0.86rem;
+}
+
+.tasks-status.is-on {
+    display: block;
+}
+
+.tasks-status.is-err {
+    color: var(--red);
+}
+
+@media (max-width: 720px) {
+    .tasks-main {
+        padding: 20px 18px 56px;
+    }
+
+    .tasks-add,
+    .tasks-head,
+    .task-row {
+        grid-template-columns: 1fr;
+    }
+
+    .tasks-head {
+        display: none;
+    }
 }
 
 .mh-toolbar {
