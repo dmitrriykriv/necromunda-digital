@@ -193,7 +193,8 @@ sync_repository() {
 
 log "Пакеты системы"
 apt-get update
-apt-get install -y --no-install-recommends ca-certificates curl gnupg git
+# build-essential нужен для native-модуля better-sqlite3 (node-gyp: make, g++)
+apt-get install -y --no-install-recommends ca-certificates curl gnupg git build-essential python3
 if [[ "$WITH_NGINX" -eq 1 ]]; then
   apt-get install -y --no-install-recommends nginx
 fi
